@@ -1,4 +1,6 @@
 import { Jurisdiction, SpecFormState } from '../types/spec';
+import { CONVERSION_ADDONS, getVisualDesignStyle } from '../data/visualThemes';
+import { ProjectOverview } from './projectOverview';
 
 export function slugifyBusinessName(name: string): string {
   const cleaned = name
@@ -90,6 +92,7 @@ export function generateSpecMarkdown(state: SpecFormState): string {
   const isSAB = state.locationModel === 'sab';
   const isDemo = state.projectMode === 'demo';
   const compliance = getJurisdictionCompliance(state.jurisdiction);
+  const visualStyle = getVisualDesignStyle(state.visualDesignStyle);
 
   const locationModelLabel =
     state.locationModel === 'storefront'
@@ -119,59 +122,25 @@ export function generateSpecMarkdown(state: SpecFormState): string {
 
   const s = state.standardSections;
 
-  // Calculate Project Overview metrics (Estimated Page Count & Total Content Modules Selected)
-  const standardSectionFlags = [
-    s.utilityBarHeader,
-    s.cleanHero,
-    s.coreServicesGrid,
-    s.whyChooseUsTrustBar,
-    s.midPageQuickRequestForm,
-    s.customerReviewsShowcase,
-    s.recentWorkGallery,
-    s.ourTeamShowcase,
-    s.interactiveFaq,
-    s.locationServiceAreasFooter,
-  ];
-  const standardModulesCount = standardSectionFlags.filter(Boolean).length;
-  const customModulesCount = state.customSections.length;
-  const totalContentModules = standardModulesCount + customModulesCount;
+  // High-Conversion Modular Add-Ons
+  const activeAddOns = CONVERSION_ADDONS.filter((addon) => state.conversionAddOns[addon.key]);
+  const addOnsChecklistMarkdown = CONVERSION_ADDONS.map(
+    (addon) =>
+      `- ${chk(state.conversionAddOns[addon.key])} **${addon.label}** *(${addon.shortDescription})*`
+  ).join('\n');
 
-  const corePagesCount =
-    state.pageArchitecture === 'single-page'
-      ? 1
-      : 1 +
-        (s.coreServicesGrid ? 1 : 0) +
-        (s.whyChooseUsTrustBar || s.ourTeamShowcase ? 1 : 0) +
-        (s.customerReviewsShowcase ? 1 : 0) +
-        (s.recentWorkGallery ? 1 : 0) +
-        (s.midPageQuickRequestForm || s.locationServiceAreasFooter ? 1 : 0);
-
-  const serviceDetailPagesCount =
-    s.coreServicesGrid && s.serviceDetailPages ? state.services.length : 0;
-
-  const legalPagesLabel =
-    state.jurisdiction === 'eu'
-      ? 'Impressum + Privacy Policy'
-      : state.jurisdiction === 'uk'
-        ? 'Privacy Policy + Cookie Policy'
-        : 'Privacy Policy + Terms of Service';
-  const legalPagesCount = 2;
-
-  const estimatedPageCount = corePagesCount + serviceDetailPagesCount + legalPagesCount;
-
-  const pageBreakdownParts = [
-    state.pageArchitecture === 'single-page'
-      ? '1 primary landing page'
-      : `${corePagesCount} core views`,
-    ...(serviceDetailPagesCount > 0
-      ? [
-          `${serviceDetailPagesCount} service detail ${
-            serviceDetailPagesCount === 1 ? 'page' : 'pages'
-          }`,
-        ]
-      : []),
-    `${legalPagesCount} legal (${legalPagesLabel})`,
-  ];
+  const activeAddOnsTechnicalRules =
+    activeAddOns.length > 0
+      ? activeAddOns
+          .map((addon) => {
+            const rules = addon
+              .getSpecRules(state.jurisdiction)
+              .map((rule) => `  - [✓] ${rule.replace(/\[Business Name\]/g, businessName)}`)
+              .join('\n');
+            return `#### ${addon.label}\n${rules}`;
+          })
+          .join('\n\n')
+      : '_No specialized conversion add-ons selected._';
 
   // Build JSON-LD preview block
   const jsonLdAddressSection = isSAB
@@ -262,6 +231,19 @@ export function generateSpecMarkdown(state: SpecFormState): string {
 > - Every phone link (\`tel:\`), email (\`mailto:\`), license number, review URL, and form endpoint MUST be verified live client data before deployment.
 > - Enforce production SEO hygiene: canonical URL, OpenGraph tags, XML sitemap, \`robots.txt\`, and Core Web Vitals optimization (LCP < 2.5s, CLS < 0.1).`;
 
+  const projectOverviewMarkdown = ProjectOverview.generateMarkdown(state, {
+    businessName,
+    industryNiche: val(state.industryNiche),
+    cityRegionCountry: val(state.cityRegionCountry),
+    architectureLabel,
+    complianceTitle: compliance.title,
+    visualStyleLabel: visualStyle.label,
+  });
+
+  const visualStyleDirectivesMarkdown = visualStyle.directives
+    .map((d) => `- [✓] ${d}`)
+    .join('\n');
+
   return `# Website Build Specification — ${businessName}
 
 > Generated with **LocalBiz Spec.md Generator**
@@ -271,17 +253,7 @@ export function generateSpecMarkdown(state: SpecFormState): string {
 
 ---
 
-## Project Overview
-
-This build delivers a **${architectureLabel}** for **${businessName}** (${val(state.industryNiche)}) serving **${val(state.cityRegionCountry)}**, configured under **${compliance.title}** privacy rules.
-
-| Scope Metric | Estimate / Summary |
-| :--- | :--- |
-| **Estimated Page Count** | **${estimatedPageCount} ${estimatedPageCount === 1 ? 'page' : 'pages'}** (${pageBreakdownParts.join(' + ')}) |
-| **Total Content Modules Selected** | **${totalContentModules} ${totalContentModules === 1 ? 'module' : 'modules'}** (${standardModulesCount} of 10 standard sections + ${customModulesCount} custom ${customModulesCount === 1 ? 'section' : 'sections'}) |
-| **Core Services Featured** | **${state.services.length}** ${state.services.length === 1 ? 'service' : 'services'}${serviceDetailPagesCount > 0 ? ' (with dedicated detail pages)' : ''} |
-| **Reputation Strategy** | ${state.reviewMethod === 'widget' ? 'Method A — Direct Live Review Widget Embed' : 'Method B — Verified Review Cards + Review Wall Link'} |
-| **Lead Capture Integration** | \`${state.formProvider}\` |
+${projectOverviewMarkdown}
 
 ---
 
@@ -332,6 +304,12 @@ ${compliance.markdownSection}
 
 ## 3. Visual Design System
 
+### Visual Design Style: ${visualStyle.label}
+> ${visualStyle.shortDescription}
+
+#### Style-Specific UI/UX Directives
+${visualStyleDirectivesMarkdown}
+
 ### Color Tokens
 | Token | Hex Value | Usage |
 | :--- | :--- | :--- |
@@ -362,13 +340,17 @@ ${compliance.markdownSection}
 - ${chk(state.pageArchitecture === 'multi-page')} **Multi-View / Multi-Page** *(Dedicated routes for Home, Services, About, Reviews, Contact, and Legal)*
 
 ### Standard Section Checklist
-- ${chk(s.utilityBarHeader)} **Utility Bar & Sticky Header** *(Hours/service-area strip + single-row navigation + tap-to-call CTA)*
+- ${chk(s.utilityBarHeader)} **Utility Bar & Sticky Header** *(${
+    state.conversionAddOns.adCampaignZeroNavHeader
+      ? 'AD-CAMPAIGN FOCUS MODE: Zero-Nav Header — hide nav links, display Brand + Call/Quote CTA only'
+      : 'Hours/service-area strip + single-row navigation + tap-to-call CTA'
+  })*
 - ${chk(s.cleanHero)} **Clean Hero Without Heavy Form** *(Benefit-led H1, clear subheadline, primary Call + Quote CTAs, authentic visual)*
 - ${chk(s.coreServicesGrid)} **Core Services Grid** *(Scannable cards covering all listed services below)*
   - ${chk(s.coreServicesGrid && s.serviceDetailPages)} **Dedicated Service Detail Pages / Views** *(Expandable SEO landing view per core service)*
 - ${chk(s.whyChooseUsTrustBar)} **Why Choose Us & Trust Bar** *(Verified licenses, warranties, local credentials adjacent to claims)*
 - ${chk(s.midPageQuickRequestForm)} **Mid-Page Quick Request Form** *(Low-friction 3–4 field lead capture integrated with form provider)*
-- ${chk(s.customerReviewsShowcase)} **Customer Reviews Showcase** *(Configured per Section 5 Reputation Strategy)*
+- ${chk(s.customerReviewsShowcase)} **Customer Reviews Showcase** *(Configured per Section 6 Reputation Strategy)*
 - ${chk(s.recentWorkGallery)} **Recent Work Gallery** *(Before/after or local project showcase with captions)*
 - ${chk(s.ourTeamShowcase)} **Our Team Showcase** *(Real staff/owner portraits and credentials to build local trust)*
 - ${chk(s.interactiveFaq)} **Interactive FAQ Accordion** *(Accessible keyboard-navigable answers addressing pricing, timing, and warranty)*
@@ -382,13 +364,23 @@ ${customSectionsMarkdown}
 
 ---
 
-## 5. Customer Reviews & Reputation Integration
+## 5. High-Conversion Modular Add-Ons
+
+### Add-On Selection Checklist
+${addOnsChecklistMarkdown}
+
+### Technical Implementation Rules for Active Add-Ons
+${activeAddOnsTechnicalRules}
+
+---
+
+## 6. Customer Reviews & Reputation Integration
 
 ${reviewMarkdown}
 
 ---
 
-## 6. Technical, SEO & Integrations
+## 7. Technical, SEO & Integrations
 
 ### On-Page SEO Metadata
 - **Page \`<title>\`** (${state.pageTitle.length} chars): \`${val(state.pageTitle)}\`
@@ -423,24 +415,32 @@ ${mapMarkdown}
 
 ---
 
-## 7. 3-Step Modular Execution Protocol
+## 8. 3-Step Modular Execution Protocol
 
 Execute this specification strictly in three sequential phases. Do NOT skip compliance or accessibility checks between phases.
 
 ### Step 1: Foundation, Design Tokens & Compliance Shell
-- [ ] Initialize responsive layout architecture (**${architectureLabel}**) with semantic HTML5 landmarks (\`<header>\`, \`<main>\`, \`<section>\`, \`<footer>\`).
+- [ ] Initialize responsive layout architecture (**${architectureLabel}**) applying the **${visualStyle.label}** UI/UX directives.
 - [ ] Configure color tokens (\`${state.primaryColor.toUpperCase()}\`, \`${state.secondarySurfaceColor.toUpperCase()}\`, \`${state.ctaAccentColor.toUpperCase()}\`, \`${state.backgroundColor.toUpperCase()}\`) and typography (\`${val(state.headingFont)}\` / \`${val(state.bodyFont)}\`) obeying **${compliance.title}** font-hosting rules.
-- [ ] Build the Sticky Header, Utility Bar, Footer, Legal/Compliance links${state.jurisdiction !== 'na' ? ', and Granular Consent Manager' : ''}.
+- [ ] Build the ${
+    state.conversionAddOns.adCampaignZeroNavHeader
+      ? '**Zero-Nav Ad-Campaign Header** (brand + Call/Quote CTA only, no nav links)'
+      : 'Sticky Header, Utility Bar'
+  }, Footer, Legal/Compliance links${state.jurisdiction !== 'na' ? ', and Granular Consent Manager' : ''}.
 - [ ] Enforce Location Model rules: ${
     isSAB
       ? 'Confirm `Public Street Address: NOT_PUBLIC` across all templates and zero map pins.'
       : 'Verify NAP (Name, Address, Phone) consistency across Header, Contact section, and Footer.'
   }
 
-### Step 2: Core Modules, Dynamic Services, Custom Sections & Reputation
+### Step 2: Core Modules, Dynamic Services, Add-Ons & Reputation
 - [ ] Implement every section marked \`[✓]\` in Section 4 while omitting unchecked \`[ ]\` sections cleanly.
 - [ ] Render all **${state.services.length}** Core Services${s.coreServicesGrid && s.serviceDetailPages ? ' along with their dedicated Service Detail Pages/Views' : ''}.
-- [ ] Build all **${state.customSections.length}** Custom Idea Module(s) with working interactive UI controls (no static placeholder stubs).
+- [ ] Build all **${state.customSections.length}** Custom Idea Module(s)${
+    activeAddOns.length > 0
+      ? ` and **${activeAddOns.length}** High-Conversion Add-On(s) (${activeAddOns.map((a) => a.label).join(', ')})`
+      : ''
+  } with working interactive UI controls (no static placeholder stubs).
 - [ ] Integrate **${state.reviewMethod === 'widget' ? 'Method A (Live Review Widget Embed)' : 'Method B (Verified Review Cards + Review Wall Link)'}** adhering to **${compliance.title}** third-party loading rules.
 
 ### Step 3: SEO, JSON-LD Schema, Forms, Accessibility & QA Audit

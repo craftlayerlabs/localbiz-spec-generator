@@ -1,8 +1,9 @@
-import React from 'react';
-import { Plus, Trash2, ShieldAlert } from 'lucide-react';
+import { Palette, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import {
+  ConversionAddOnsState,
   CustomSectionItem,
   FormProvider,
+  IndustryCategoryId,
   IndustryPreset,
   Jurisdiction,
   LocationModel,
@@ -12,22 +13,36 @@ import {
   ServiceItem,
   SpecFormState,
   StandardSectionsState,
+  VisualDesignStyleId,
 } from '../types/spec';
+import {
+  CONVERSION_ADDONS,
+  getVisualDesignStyle,
+  VISUAL_DESIGN_STYLES,
+} from '../data/visualThemes';
 import { getJurisdictionCompliance } from '../utils/markdownGenerator';
 import { AccordionSection } from './AccordionSection';
 import { PresetBar } from './PresetBar';
 
-export type SectionKey = 'identity' | 'compliance' | 'design' | 'architecture' | 'reviews' | 'technical';
+export type SectionKey =
+  | 'identity'
+  | 'compliance'
+  | 'design'
+  | 'architecture'
+  | 'addons'
+  | 'reviews'
+  | 'technical';
 
 interface FormBuilderProps {
   state: SpecFormState;
-  activePresetId: string | null;
   openSections: Record<SectionKey, boolean>;
   onToggleSection: (key: SectionKey) => void;
   onExpandAll: () => void;
   onCollapseAll: () => void;
   onChange: <K extends keyof SpecFormState>(field: K, value: SpecFormState[K]) => void;
-  onSelectPreset: (preset: IndustryPreset) => void;
+  onSelectCategory: (categoryId: IndustryCategoryId) => void;
+  onSelectBusinessType: (preset: IndustryPreset) => void;
+  onApplyVisualThemePalette: (styleId: VisualDesignStyleId) => void;
 }
 
 const inputBaseClass =
@@ -69,7 +84,7 @@ const STANDARD_SECTION_OPTIONS: {
   {
     key: 'customerReviewsShowcase',
     label: 'Customer Reviews Showcase',
-    helper: 'Configured via Section 5 Reputation Integration',
+    helper: 'Configured via Section 6 Reputation Integration',
   },
   {
     key: 'recentWorkGallery',
@@ -152,19 +167,25 @@ function ColorTokenInput({ id, label, value, onChange }: ColorTokenInputProps) {
 
 export function FormBuilder({
   state,
-  activePresetId,
   openSections,
   onToggleSection,
   onExpandAll,
   onCollapseAll,
   onChange,
-  onSelectPreset,
+  onSelectCategory,
+  onSelectBusinessType,
+  onApplyVisualThemePalette,
 }: FormBuilderProps) {
   const isSAB = state.locationModel === 'sab';
   const compliance = getJurisdictionCompliance(state.jurisdiction);
+  const selectedVisualStyle = getVisualDesignStyle(state.visualDesignStyle);
 
   const checkedStandardCount = STANDARD_SECTION_OPTIONS.filter(
     (opt) => state.standardSections[opt.key]
+  ).length;
+
+  const activeAddOnsCount = CONVERSION_ADDONS.filter(
+    (addon) => state.conversionAddOns[addon.key]
   ).length;
 
   const titleStatus = getCounterStatus(state.pageTitle.length, 30, 60);
@@ -176,6 +197,13 @@ export function FormBuilder({
       ...state.standardSections,
       [key]: nextVal,
       ...(key === 'coreServicesGrid' && !nextVal ? { serviceDetailPages: false } : {}),
+    });
+  };
+
+  const toggleConversionAddOn = (key: keyof ConversionAddOnsState) => {
+    onChange('conversionAddOns', {
+      ...state.conversionAddOns,
+      [key]: !state.conversionAddOns[key],
     });
   };
 
@@ -231,13 +259,18 @@ export function FormBuilder({
 
   return (
     <div className="p-4 sm:p-5 space-y-4">
-      {/* Smart Industry Presets */}
-      <PresetBar activePresetId={activePresetId} onSelectPreset={onSelectPreset} />
+      {/* Two-Step Categorized Industry Selector */}
+      <PresetBar
+        selectedCategory={state.industryCategory}
+        selectedBusinessTypeId={state.businessTypeId}
+        onSelectCategory={onSelectCategory}
+        onSelectBusinessType={onSelectBusinessType}
+      />
 
       {/* Section Controls */}
       <div className="flex items-center justify-between px-1">
         <span className="text-xs text-slate-500 dark:text-slate-400">
-          6 specification sections · Auto-saved locally
+          7 specification sections · Auto-saved locally
         </span>
         <div className="flex items-center gap-3 text-xs">
           <button
@@ -383,10 +416,15 @@ export function FormBuilder({
               role="status"
               className="mt-2.5 flex items-start gap-2.5 rounded-md border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
             >
-              <ShieldAlert aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <ShieldAlert
+                aria-hidden="true"
+                className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+              />
               <span>
-                <strong>SAB Privacy Protection Active:</strong> Street Address, Geo Coordinates, and Google Maps Embed are hidden and locked to{' '}
-                <code className="font-mono font-semibold">Public Street Address: NOT_PUBLIC</code> in the spec output.
+                <strong>SAB Privacy Protection Active:</strong> Street Address, Geo Coordinates,
+                and Google Maps Embed are hidden and locked to{' '}
+                <code className="font-mono font-semibold">Public Street Address: NOT_PUBLIC</code>{' '}
+                in the spec output.
               </span>
             </div>
           )}
@@ -651,10 +689,77 @@ export function FormBuilder({
         id="design"
         stepNumber="03"
         title="Visual Design System"
-        summary={`${state.primaryColor.toUpperCase()} / ${state.ctaAccentColor.toUpperCase()} · ${state.headingFont} + ${state.bodyFont}`}
+        summary={`${selectedVisualStyle.label} · ${state.primaryColor.toUpperCase()} / ${state.ctaAccentColor.toUpperCase()}`}
         isOpen={openSections.design}
         onToggle={() => onToggleSection('design')}
       >
+        {/* Visual Aesthetic Theme Selector */}
+        <div>
+          <label htmlFor="visualDesignStyle" className={labelBaseClass}>
+            Visual Design Style
+          </label>
+          <select
+            id="visualDesignStyle"
+            value={state.visualDesignStyle}
+            onChange={(e) =>
+              onChange('visualDesignStyle', e.target.value as VisualDesignStyleId)
+            }
+            aria-describedby="visualDesignStyle-preview"
+            className={`${inputBaseClass} cursor-pointer`}
+          >
+            {VISUAL_DESIGN_STYLES.map((style) => (
+              <option key={style.id} value={style.id}>
+                {style.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Short Preview Description & Optional Palette Sync */}
+          <div
+            id="visualDesignStyle-preview"
+            className="mt-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3.5 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  {selectedVisualStyle.label}
+                </p>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {selectedVisualStyle.shortDescription}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onApplyVisualThemePalette(selectedVisualStyle.id)}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md border border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <Palette aria-hidden="true" className="w-3.5 h-3.5" />
+                <span>Apply theme colors &amp; fonts</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Signature tokens:</span>
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {selectedVisualStyle.suggestedPalette.backgroundColor}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {selectedVisualStyle.suggestedPalette.primaryColor}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-slate-700 dark:text-slate-300">
+                {selectedVisualStyle.suggestedPalette.ctaAccentColor}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {selectedVisualStyle.suggestedPalette.headingFont} /{' '}
+                {selectedVisualStyle.suggestedPalette.bodyFont}
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <ColorTokenInput
             id="primaryColor"
@@ -689,22 +794,36 @@ export function FormBuilder({
         >
           <span
             className="flex-1"
-            style={{ backgroundColor: isValidHex(state.backgroundColor) ? state.backgroundColor : '#FFFFFF' }}
+            style={{
+              backgroundColor: isValidHex(state.backgroundColor)
+                ? state.backgroundColor
+                : '#FFFFFF',
+            }}
             title={`Background: ${state.backgroundColor}`}
           />
           <span
             className="flex-1"
-            style={{ backgroundColor: isValidHex(state.secondarySurfaceColor) ? state.secondarySurfaceColor : '#F1F5F9' }}
+            style={{
+              backgroundColor: isValidHex(state.secondarySurfaceColor)
+                ? state.secondarySurfaceColor
+                : '#F1F5F9',
+            }}
             title={`Secondary Surface: ${state.secondarySurfaceColor}`}
           />
           <span
             className="flex-1"
-            style={{ backgroundColor: isValidHex(state.primaryColor) ? state.primaryColor : '#0F3D5E' }}
+            style={{
+              backgroundColor: isValidHex(state.primaryColor) ? state.primaryColor : '#0F3D5E',
+            }}
             title={`Primary: ${state.primaryColor}`}
           />
           <span
             className="w-1/5"
-            style={{ backgroundColor: isValidHex(state.ctaAccentColor) ? state.ctaAccentColor : '#D97706' }}
+            style={{
+              backgroundColor: isValidHex(state.ctaAccentColor)
+                ? state.ctaAccentColor
+                : '#D97706',
+            }}
             title={`CTA Accent: ${state.ctaAccentColor}`}
           />
         </div>
@@ -983,7 +1102,8 @@ export function FormBuilder({
 
           {state.customSections.length === 0 ? (
             <div className="rounded-md border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center text-xs text-slate-500 dark:text-slate-400">
-              No custom sections added. Click &ldquo;+ Add Custom Section&rdquo; to specify unique conversion modules.
+              No custom sections added. Click &ldquo;+ Add Custom Section&rdquo; to specify unique
+              conversion modules.
             </div>
           ) : (
             <div className="space-y-3">
@@ -1045,10 +1165,65 @@ export function FormBuilder({
         </div>
       </AccordionSection>
 
-      {/* 05. Customer Reviews & Reputation Integration */}
+      {/* 05. High-Conversion Modular Add-Ons */}
+      <AccordionSection
+        id="addons"
+        stepNumber="05"
+        title="High-Conversion Modular Add-Ons"
+        summary={
+          activeAddOnsCount === 0
+            ? '0 of 6 specialized conversion widgets active'
+            : `${activeAddOnsCount} of ${CONVERSION_ADDONS.length} conversion widgets active`
+        }
+        isOpen={openSections.addons}
+        onToggle={() => onToggleSection('addons')}
+      >
+        <fieldset>
+          <legend className={labelBaseClass}>
+            Specialized Conversion Widgets (Appends Exact Technical Rules to spec.md)
+          </legend>
+          <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-md border border-slate-200 dark:border-slate-800">
+            {CONVERSION_ADDONS.map((addon) => {
+              const checked = state.conversionAddOns[addon.key];
+              return (
+                <div
+                  key={addon.key}
+                  className={`px-3.5 py-3 transition-colors ${
+                    checked ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : ''
+                  }`}
+                >
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleConversionAddOn(addon.key)}
+                      className="mt-0.5 h-4 w-4 rounded accent-indigo-600 dark:accent-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          {addon.label}
+                        </span>
+                        <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                          +{addon.devHours}h
+                        </span>
+                      </span>
+                      <span className="block text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                        {addon.shortDescription}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        </fieldset>
+      </AccordionSection>
+
+      {/* 06. Customer Reviews & Reputation Integration */}
       <AccordionSection
         id="reviews"
-        stepNumber="05"
+        stepNumber="06"
         title="Customer Reviews & Reputation Integration"
         summary={
           state.reviewMethod === 'widget'
@@ -1168,10 +1343,10 @@ export function FormBuilder({
         )}
       </AccordionSection>
 
-      {/* 06. Technical, SEO & Integrations */}
+      {/* 07. Technical, SEO & Integrations */}
       <AccordionSection
         id="technical"
-        stepNumber="06"
+        stepNumber="07"
         title="Technical, SEO & Integrations"
         summary={`Title ${state.pageTitle.length}ch · Meta ${state.metaDescription.length}ch · ${state.formProvider}`}
         isOpen={openSections.technical}
@@ -1179,7 +1354,10 @@ export function FormBuilder({
       >
         <div>
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <label htmlFor="pageTitle" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="pageTitle"
+              className="text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Page Title (&lt;title&gt;)
             </label>
             <span
@@ -1203,7 +1381,10 @@ export function FormBuilder({
 
         <div>
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <label htmlFor="metaDescription" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="metaDescription"
+              className="text-xs font-medium text-slate-700 dark:text-slate-300"
+            >
               Meta Description
             </label>
             <span
@@ -1227,8 +1408,12 @@ export function FormBuilder({
 
         {isSAB ? (
           <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-400">
-            <strong className="text-slate-800 dark:text-slate-200">Google Maps Embed URL hidden:</strong>{' '}
-            Disabled automatically because <code className="font-mono">Service-Area Business (SAB)</code> is selected in Section 01.
+            <strong className="text-slate-800 dark:text-slate-200">
+              Google Maps Embed URL hidden:
+            </strong>{' '}
+            Disabled automatically because{' '}
+            <code className="font-mono">Service-Area Business (SAB)</code> is selected in Section
+            01.
           </div>
         ) : (
           <div>

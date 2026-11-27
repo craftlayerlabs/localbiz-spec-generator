@@ -10,6 +10,29 @@ export type ReviewMethod = 'widget' | 'cards';
 
 export type FormProvider = 'Web3Forms' | 'Formspree';
 
+export type IndustryCategoryId =
+  | 'home-trade'
+  | 'health-beauty'
+  | 'auto-tech'
+  | 'professional-legal'
+  | 'food-lifestyle';
+
+export type VisualDesignStyleId =
+  | 'standard-local'
+  | 'modern-saas'
+  | 'boutique-wellness'
+  | 'heritage-editorial'
+  | 'neo-brutalist';
+
+export interface ConversionAddOnsState {
+  liveSliderCostEstimator: boolean;
+  beforeAfterSlider: boolean;
+  usVsCompetitorsTable: boolean;
+  localPaymentTrustStrip: boolean;
+  licensedExpertEeatHeader: boolean;
+  adCampaignZeroNavHeader: boolean;
+}
+
 export interface ServiceItem {
   id: string;
   title: string;
@@ -37,6 +60,10 @@ export interface StandardSectionsState {
 }
 
 export interface SpecFormState {
+  // Industry Preset Selection (Two-Step Categorized Selector)
+  industryCategory: IndustryCategoryId;
+  businessTypeId: string;
+
   // Section 1: Project Mode & Operating Location Model
   projectMode: ProjectMode;
   locationModel: LocationModel;
@@ -57,6 +84,7 @@ export interface SpecFormState {
   jurisdiction: Jurisdiction;
 
   // Section 3: Visual Design System
+  visualDesignStyle: VisualDesignStyleId;
   primaryColor: string;
   secondarySurfaceColor: string;
   ctaAccentColor: string;
@@ -72,13 +100,16 @@ export interface SpecFormState {
   services: ServiceItem[];
   customSections: CustomSectionItem[];
 
-  // Section 5: Customer Reviews & Reputation Integration
+  // High-Conversion Modular Add-Ons
+  conversionAddOns: ConversionAddOnsState;
+
+  // Customer Reviews & Reputation Integration
   reviewMethod: ReviewMethod;
   reviewWidgetUrl: string;
   reviewFallbackUrl: string;
   reviewRatingSummary: string;
 
-  // Section 6: Technical, SEO & Integrations
+  // Technical, SEO & Integrations
   pageTitle: string;
   metaDescription: string;
   googleMapsEmbedUrl: string;
@@ -86,8 +117,14 @@ export interface SpecFormState {
   formAccessKey: string;
 }
 
+export interface IndustryCategory {
+  id: IndustryCategoryId;
+  label: string;
+}
+
 export interface IndustryPreset {
   id: string;
+  categoryId: IndustryCategoryId;
   label: string;
   schemaType: string;
   industryNiche: string;
@@ -106,4 +143,27 @@ export interface IndustryPreset {
   customSections: Omit<CustomSectionItem, 'id'>[];
   pageTitle: string;
   metaDescription: string;
+}
+
+export interface VisualDesignStyleDefinition {
+  id: VisualDesignStyleId;
+  label: string;
+  shortDescription: string;
+  suggestedPalette: {
+    primaryColor: string;
+    secondarySurfaceColor: string;
+    ctaAccentColor: string;
+    backgroundColor: string;
+    headingFont: string;
+    bodyFont: string;
+  };
+  directives: string[];
+}
+
+export interface ConversionAddOnDefinition {
+  key: keyof ConversionAddOnsState;
+  label: string;
+  shortDescription: string;
+  devHours: number;
+  getSpecRules: (jurisdiction: Jurisdiction) => string[];
 }

@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Moon, Sun, Undo2 } from 'lucide-react';
-import { DEFAULT_STANDARD_SECTIONS, INITIAL_FORM_STATE } from './data/presets';
-import { IndustryPreset, SpecFormState } from './types/spec';
+import {
+  DEFAULT_STANDARD_SECTIONS,
+  INDUSTRY_PRESETS,
+  INITIAL_FORM_STATE,
+} from './data/presets';
+import { DEFAULT_CONVERSION_ADDONS, getVisualDesignStyle } from './data/visualThemes';
+import {
+  IndustryCategoryId,
+  IndustryPreset,
+  SpecFormState,
+  VisualDesignStyleId,
+} from './types/spec';
 import { generateSpecMarkdown, slugifyBusinessName } from './utils/markdownGenerator';
 import { FormBuilder, SectionKey } from './components/FormBuilder';
 import { MarkdownPreview } from './components/MarkdownPreview';
@@ -12,9 +22,10 @@ const STORAGE_KEY_THEME = 'localbiz-spec-theme';
 
 const DEFAULT_OPEN_SECTIONS: Record<SectionKey, boolean> = {
   identity: true,
-  compliance: true,
-  design: false,
-  architecture: true,
+  compliance: false,
+  design: true,
+  architecture: false,
+  addons: true,
   reviews: false,
   technical: false,
 };
@@ -30,6 +41,10 @@ function loadInitialState(): SpecFormState {
       standardSections: {
         ...DEFAULT_STANDARD_SECTIONS,
         ...(parsed.standardSections ?? {}),
+      },
+      conversionAddOns: {
+        ...DEFAULT_CONVERSION_ADDONS,
+        ...(parsed.conversionAddOns ?? {}),
       },
       services: Array.isArray(parsed.services) ? parsed.services : INITIAL_FORM_STATE.services,
       customSections: Array.isArray(parsed.customSections)
@@ -71,7 +86,6 @@ export default function App() {
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(
     loadInitialOpenSections
   );
-  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
   const [mobilePanel, setMobilePanel] = useState<'form' | 'preview'>('form');
   const [copied, setCopied] = useState(false);
@@ -124,9 +138,12 @@ export default function App() {
   const showToast = useCallback((message: string, canUndo = false) => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast({ id: Date.now(), message, canUndo });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-    }, canUndo ? 5500 : 2800);
+    toastTimerRef.current = window.setTimeout(
+      () => {
+        setToast(null);
+      },
+      canUndo ? 5500 : 2800
+    );
   }, []);
 
   const handleFieldChange = useCallback(
@@ -136,14 +153,15 @@ export default function App() {
     []
   );
 
-  const handleSelectPreset = useCallback(
+  const applyPresetToState = useCallback(
     (preset: IndustryPreset) => {
-      setActivePresetId(preset.id);
       setFormState((prev) => {
         const cityOnly = prev.cityRegionCountry.split(',')[0]?.trim() || 'Your City';
         const businessName = preset.businessNamePlaceholder;
         return {
           ...prev,
+          industryCategory: preset.categoryId,
+          businessTypeId: preset.id,
           businessName,
           industryNiche: preset.industryNiche,
           schemaType: preset.schemaType,
@@ -180,6 +198,33 @@ export default function App() {
     [showToast]
   );
 
+  const handleSelectCategory = useCallback(
+    (categoryId: IndustryCategoryId) => {
+      const firstPreset = INDUSTRY_PRESETS.find((p) => p.categoryId === categoryId);
+      if (firstPreset) {
+        applyPresetToState(firstPreset);
+      }
+    },
+    [applyPresetToState]
+  );
+
+  const handleApplyVisualThemePalette = useCallback(
+    (styleId: VisualDesignStyleId) => {
+      const style = getVisualDesignStyle(styleId);
+      setFormState((prev) => ({
+        ...prev,
+        primaryColor: style.suggestedPalette.primaryColor,
+        secondarySurfaceColor: style.suggestedPalette.secondarySurfaceColor,
+        ctaAccentColor: style.suggestedPalette.ctaAccentColor,
+        backgroundColor: style.suggestedPalette.backgroundColor,
+        headingFont: style.suggestedPalette.headingFont,
+        bodyFont: style.suggestedPalette.bodyFont,
+      }));
+      showToast(`Applied ${style.label} palette & fonts`);
+    },
+    [showToast]
+  );
+
   const handleToggleSection = useCallback((key: SectionKey) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
@@ -190,6 +235,7 @@ export default function App() {
       compliance: true,
       design: true,
       architecture: true,
+      addons: true,
       reviews: true,
       technical: true,
     });
@@ -201,6 +247,7 @@ export default function App() {
       compliance: false,
       design: false,
       architecture: false,
+      addons: false,
       reviews: false,
       technical: false,
     });
@@ -220,7 +267,6 @@ export default function App() {
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback for restricted iframe clipboard contexts
       try {
         const textarea = document.createElement('textarea');
         textarea.value = markdown;
@@ -257,7 +303,6 @@ export default function App() {
   const handleReset = useCallback(() => {
     undoSnapshotRef.current = formState;
     setFormState(INITIAL_FORM_STATE);
-    setActivePresetId(null);
     showToast('Form reset to defaults', true);
   }, [formState, showToast]);
 
@@ -339,10 +384,7 @@ export default function App() {
       </header>
 
       {/* Split-Screen Workspace */}
-      <main
-        id="workspace-main"
-        className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12"
-      >
+      <main id="workspace-main" className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
         {/* Left Panel: Interactive Form Builder */}
         <div
           aria-label="Interactive Specification Form Builder"
@@ -352,13 +394,14 @@ export default function App() {
         >
           <FormBuilder
             state={formState}
-            activePresetId={activePresetId}
             openSections={openSections}
             onToggleSection={handleToggleSection}
             onExpandAll={handleExpandAll}
             onCollapseAll={handleCollapseAll}
             onChange={handleFieldChange}
-            onSelectPreset={handleSelectPreset}
+            onSelectCategory={handleSelectCategory}
+            onSelectBusinessType={applyPresetToState}
+            onApplyVisualThemePalette={handleApplyVisualThemePalette}
           />
         </div>
 
