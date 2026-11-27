@@ -1,0 +1,409 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Moon, Sun, Undo2 } from 'lucide-react';
+import { DEFAULT_STANDARD_SECTIONS, INITIAL_FORM_STATE } from './data/presets';
+import { IndustryPreset, SpecFormState } from './types/spec';
+import { generateSpecMarkdown, slugifyBusinessName } from './utils/markdownGenerator';
+import { FormBuilder, SectionKey } from './components/FormBuilder';
+import { MarkdownPreview } from './components/MarkdownPreview';
+
+const STORAGE_KEY_STATE = 'localbiz-spec-generator-state-v1';
+const STORAGE_KEY_OPEN = 'localbiz-spec-generator-open-v1';
+const STORAGE_KEY_THEME = 'localbiz-spec-theme';
+
+const DEFAULT_OPEN_SECTIONS: Record<SectionKey, boolean> = {
+  identity: true,
+  compliance: true,
+  design: false,
+  architecture: true,
+  reviews: false,
+  technical: false,
+};
+
+function loadInitialState(): SpecFormState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_STATE);
+    if (!raw) return INITIAL_FORM_STATE;
+    const parsed = JSON.parse(raw) as Partial<SpecFormState>;
+    return {
+      ...INITIAL_FORM_STATE,
+      ...parsed,
+      standardSections: {
+        ...DEFAULT_STANDARD_SECTIONS,
+        ...(parsed.standardSections ?? {}),
+      },
+      services: Array.isArray(parsed.services) ? parsed.services : INITIAL_FORM_STATE.services,
+      customSections: Array.isArray(parsed.customSections)
+        ? parsed.customSections
+        : INITIAL_FORM_STATE.customSections,
+    };
+  } catch {
+    return INITIAL_FORM_STATE;
+  }
+}
+
+function loadInitialOpenSections(): Record<SectionKey, boolean> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_OPEN);
+    if (!raw) return DEFAULT_OPEN_SECTIONS;
+    return { ...DEFAULT_OPEN_SECTIONS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_OPEN_SECTIONS;
+  }
+}
+
+function loadInitialTheme(): 'dark' | 'light' {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_THEME);
+    return saved === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+interface ToastState {
+  id: number;
+  message: string;
+  canUndo?: boolean;
+}
+
+export default function App() {
+  const [formState, setFormState] = useState<SpecFormState>(loadInitialState);
+  const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>(
+    loadInitialOpenSections
+  );
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(loadInitialTheme);
+  const [mobilePanel, setMobilePanel] = useState<'form' | 'preview'>('form');
+  const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const undoSnapshotRef = useRef<SpecFormState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  // Sync theme with <html> class and localStorage
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY_THEME, theme);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [theme]);
+
+  // Persist form state across session refreshes
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(formState));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [formState]);
+
+  // Persist open accordion sections
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_OPEN, JSON.stringify(openSections));
+    } catch {
+      // ignore
+    }
+  }, [openSections]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((message: string, canUndo = false) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ id: Date.now(), message, canUndo });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, canUndo ? 5500 : 2800);
+  }, []);
+
+  const handleFieldChange = useCallback(
+    <K extends keyof SpecFormState>(field: K, value: SpecFormState[K]) => {
+      setFormState((prev) => ({ ...prev, [field]: value }));
+    },
+    []
+  );
+
+  const handleSelectPreset = useCallback(
+    (preset: IndustryPreset) => {
+      setActivePresetId(preset.id);
+      setFormState((prev) => {
+        const cityOnly = prev.cityRegionCountry.split(',')[0]?.trim() || 'Your City';
+        const businessName = preset.businessNamePlaceholder;
+        return {
+          ...prev,
+          businessName,
+          industryNiche: preset.industryNiche,
+          schemaType: preset.schemaType,
+          locationModel: preset.locationModel,
+          openingHours: preset.openingHours,
+          trustSignals: preset.trustSignals,
+          primaryColor: preset.primaryColor,
+          secondarySurfaceColor: preset.secondarySurfaceColor,
+          ctaAccentColor: preset.ctaAccentColor,
+          backgroundColor: preset.backgroundColor,
+          headingFont: preset.headingFont,
+          bodyFont: preset.bodyFont,
+          visualVibe: preset.visualVibe,
+          services: preset.services.map((s, idx) => ({
+            id: `preset-${preset.id}-svc-${idx + 1}`,
+            title: s.title,
+            description: s.description,
+          })),
+          customSections: preset.customSections.map((c, idx) => ({
+            id: `preset-${preset.id}-custom-${idx + 1}`,
+            title: c.title,
+            description: c.description,
+          })),
+          pageTitle: preset.pageTitle
+            .replace('[City]', cityOnly)
+            .replace('[Business Name]', businessName),
+          metaDescription: preset.metaDescription
+            .replace('[City]', cityOnly)
+            .replace('[Business Name]', businessName),
+        };
+      });
+      showToast(`Loaded ${preset.label} preset`);
+    },
+    [showToast]
+  );
+
+  const handleToggleSection = useCallback((key: SectionKey) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const handleExpandAll = useCallback(() => {
+    setOpenSections({
+      identity: true,
+      compliance: true,
+      design: true,
+      architecture: true,
+      reviews: true,
+      technical: true,
+    });
+  }, []);
+
+  const handleCollapseAll = useCallback(() => {
+    setOpenSections({
+      identity: false,
+      compliance: false,
+      design: false,
+      architecture: false,
+      reviews: false,
+      technical: false,
+    });
+  }, []);
+
+  const markdown = useMemo(() => generateSpecMarkdown(formState), [formState]);
+  const fileName = useMemo(
+    () => `${slugifyBusinessName(formState.businessName)}-spec.md`,
+    [formState.businessName]
+  );
+
+  const handleCopy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setCopied(true);
+      showToast('Copied!');
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback for restricted iframe clipboard contexts
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = markdown;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        setCopied(true);
+        showToast('Copied!');
+        if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+      } catch {
+        showToast('Unable to copy automatically — please select and copy the preview.');
+      }
+    }
+  }, [markdown, showToast]);
+
+  const handleDownload = useCallback(() => {
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${fileName}`);
+  }, [markdown, fileName, showToast]);
+
+  const handleReset = useCallback(() => {
+    undoSnapshotRef.current = formState;
+    setFormState(INITIAL_FORM_STATE);
+    setActivePresetId(null);
+    showToast('Form reset to defaults', true);
+  }, [formState, showToast]);
+
+  const handleUndoReset = useCallback(() => {
+    if (undoSnapshotRef.current) {
+      setFormState(undoSnapshotRef.current);
+      undoSnapshotRef.current = null;
+      setToast(null);
+    }
+  }, []);
+
+  return (
+    <div className="min-h-screen lg:h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Skip Navigation Link for Screen Readers & Keyboard Users */}
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+      >
+        Skip to specification workspace
+      </a>
+
+      {/* Top Application Header */}
+      <header className="shrink-0 h-14 flex items-center justify-between gap-4 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="min-w-0 flex items-center gap-3">
+          <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
+            LocalBiz Spec.md Generator
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {/* Mobile Panel Switcher */}
+          <div
+            role="tablist"
+            aria-label="Workspace view switcher"
+            className="flex lg:hidden items-center gap-1 p-1 rounded-md bg-slate-100 dark:bg-slate-800"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobilePanel === 'form'}
+              onClick={() => setMobilePanel('form')}
+              className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                mobilePanel === 'form'
+                  ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Builder
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobilePanel === 'preview'}
+              onClick={() => setMobilePanel('preview')}
+              className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                mobilePanel === 'preview'
+                  ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Preview
+            </button>
+          </div>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="inline-flex items-center justify-center h-9 w-9 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            {theme === 'dark' ? (
+              <Sun aria-hidden="true" className="w-4 h-4" />
+            ) : (
+              <Moon aria-hidden="true" className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Split-Screen Workspace */}
+      <main
+        id="workspace-main"
+        className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12"
+      >
+        {/* Left Panel: Interactive Form Builder */}
+        <div
+          aria-label="Interactive Specification Form Builder"
+          className={`lg:col-span-6 xl:col-span-6 lg:border-r border-slate-200 dark:border-slate-800 lg:overflow-y-auto ${
+            mobilePanel === 'form' ? 'block' : 'hidden lg:block'
+          }`}
+        >
+          <FormBuilder
+            state={formState}
+            activePresetId={activePresetId}
+            openSections={openSections}
+            onToggleSection={handleToggleSection}
+            onExpandAll={handleExpandAll}
+            onCollapseAll={handleCollapseAll}
+            onChange={handleFieldChange}
+            onSelectPreset={handleSelectPreset}
+          />
+        </div>
+
+        {/* Right Panel: Live Markdown Preview */}
+        <div
+          aria-label="Live Markdown Output Preview"
+          className={`lg:col-span-6 xl:col-span-6 min-h-[70vh] lg:min-h-0 lg:overflow-hidden ${
+            mobilePanel === 'preview' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
+          }`}
+        >
+          <MarkdownPreview
+            markdown={markdown}
+            fileName={fileName}
+            onCopy={handleCopy}
+            onDownload={handleDownload}
+            onReset={handleReset}
+            copied={copied}
+          />
+        </div>
+      </main>
+
+      {/* Accessible Live Toast Notification */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="fixed bottom-5 right-5 z-50 pointer-events-none"
+      >
+        {toast && (
+          <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-900 text-slate-100 px-4 py-2.5 shadow-lg text-xs font-medium">
+            <Check aria-hidden="true" className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{toast.message}</span>
+            {toast.canUndo && (
+              <button
+                type="button"
+                onClick={handleUndoReset}
+                className="inline-flex items-center gap-1 ml-1 pl-2.5 border-l border-slate-700 text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer focus-visible:outline-none focus-visible:underline"
+              >
+                <Undo2 aria-hidden="true" className="w-3.5 h-3.5" />
+                <span>Undo</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

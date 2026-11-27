@@ -1,0 +1,6 @@
+{
+  "name": "LocalBiz Spec.md Generator",
+  "description": "Interactive specification generator for web designers building local service business websites with AI. Generates compliance-aware, modular spec.md files in real time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
