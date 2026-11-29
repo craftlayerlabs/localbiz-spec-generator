@@ -67,18 +67,26 @@ export interface SpecFormState {
   // Section 1: Project Mode & Operating Location Model
   projectMode: ProjectMode;
   locationModel: LocationModel;
+  publicAddressConfirmed: boolean;
   businessName: string;
   industryNiche: string;
   schemaType: string;
   streetAddress: string;
+  addressLocality: string;
+  addressRegion: string;
+  postalCode: string;
+  addressCountry: string;
   geoCoordinates: string;
+  /** Legacy combined location string kept for backward-compatible hydration; never lumped into JSON-LD addressLocality */
   cityRegionCountry: string;
   languageLocale: string;
   phone: string;
   email: string;
   openingHours: string;
+  emergencyAvailability: string;
   serviceAreas: string;
   trustSignals: string;
+  trustSignalsVerified: boolean;
 
   // Section 2: Jurisdiction & Privacy Compliance
   jurisdiction: Jurisdiction;
@@ -107,6 +115,12 @@ export interface SpecFormState {
   reviewMethod: ReviewMethod;
   reviewWidgetUrl: string;
   reviewFallbackUrl: string;
+  reviewsVerified: boolean;
+  reviewSource: string;
+  reviewVerificationDate: string;
+  ratingValue: string;
+  reviewCount: string;
+  /** Legacy free-text rating summary kept for backward-compatible hydration only */
   reviewRatingSummary: string;
 
   // Technical, SEO & Integrations
@@ -131,7 +145,8 @@ export interface IndustryPreset {
   locationModel: LocationModel;
   businessNamePlaceholder: string;
   openingHours: string;
-  trustSignals: string;
+  emergencyAvailability: string;
+  suggestedTrustChecklist: string[];
   primaryColor: string;
   secondarySurfaceColor: string;
   ctaAccentColor: string;

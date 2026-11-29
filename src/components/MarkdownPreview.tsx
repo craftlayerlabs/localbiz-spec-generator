@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, RotateCcw } from 'lucide-react';
 
 interface MarkdownPreviewProps {
   markdown: string;
   fileName: string;
+  validationWarnings: string[];
   onCopy: () => void;
   onDownload: () => void;
   onReset: () => void;
@@ -99,6 +100,7 @@ function renderHighlightedLine(line: string, index: number): React.ReactNode {
 export function MarkdownPreview({
   markdown,
   fileName,
+  validationWarnings,
   onCopy,
   onDownload,
   onReset,
@@ -113,7 +115,7 @@ export function MarkdownPreview({
   const handleResetClick = () => {
     if (!confirmReset) {
       setConfirmReset(true);
-      window.setTimeout(() => setConfirmReset(false), 4000);
+      window.setTimeout(() => setConfirmReset(false), 4500);
       return;
     }
     setConfirmReset(false);
@@ -171,7 +173,7 @@ export function MarkdownPreview({
           <button
             type="button"
             onClick={handleResetClick}
-            aria-label={confirmReset ? 'Confirm reset form to defaults' : 'Reset Form'}
+            aria-label={confirmReset ? 'Confirm resetting form to clean DEMO defaults' : 'Reset Form'}
             className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900 ${
               confirmReset
                 ? 'border-red-500 bg-red-600 text-white hover:bg-red-500'
@@ -184,6 +186,32 @@ export function MarkdownPreview({
         </div>
       </div>
 
+      {/* Live Validation & Production-Readiness Warnings */}
+      {validationWarnings.length > 0 && (
+        <div
+          role="region"
+          aria-label="Specification validation notices"
+          className="px-4 sm:px-5 py-2.5 border-b border-amber-300/60 dark:border-amber-500/25 bg-amber-50/80 dark:bg-amber-950/30"
+        >
+          <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+            <AlertTriangle
+              aria-hidden="true"
+              className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-semibold">
+                Validation Notices ({validationWarnings.length})
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-800 dark:text-amber-200/90">
+                {validationWarnings.map((warning, idx) => (
+                  <li key={idx}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Live Markdown Code Viewport */}
       <div
         role="region"
@@ -194,7 +222,10 @@ export function MarkdownPreview({
         <pre className="font-mono text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
           <code>
             {lines.map((line, idx) => (
-              <div key={idx} className="flex gap-4 hover:bg-slate-200/40 dark:hover:bg-slate-900/70 rounded-xs px-1">
+              <div
+                key={idx}
+                className="flex gap-4 hover:bg-slate-200/40 dark:hover:bg-slate-900/70 rounded-xs px-1"
+              >
                 <span
                   aria-hidden="true"
                   className="select-none w-8 shrink-0 text-right text-slate-400 dark:text-slate-600 tabular-nums text-[11px] leading-relaxed pt-[1px]"

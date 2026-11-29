@@ -1,11 +1,15 @@
+import { useState } from 'react';
+import { AlertTriangle, FilePlus2 } from 'lucide-react';
 import { INDUSTRY_CATEGORIES, INDUSTRY_PRESETS } from '../data/presets';
 import { IndustryCategoryId, IndustryPreset } from '../types/spec';
 
 interface PresetBarProps {
   selectedCategory: IndustryCategoryId;
   selectedBusinessTypeId: string;
+  hasUnsavedData: boolean;
   onSelectCategory: (categoryId: IndustryCategoryId) => void;
   onSelectBusinessType: (preset: IndustryPreset) => void;
+  onCreateNewProject: () => void;
 }
 
 const selectBaseClass =
@@ -14,9 +18,13 @@ const selectBaseClass =
 export function PresetBar({
   selectedCategory,
   selectedBusinessTypeId,
+  hasUnsavedData,
   onSelectCategory,
   onSelectBusinessType,
+  onCreateNewProject,
 }: PresetBarProps) {
+  const [confirmNewProject, setConfirmNewProject] = useState(false);
+
   const filteredBusinessTypes = INDUSTRY_PRESETS.filter(
     (preset) => preset.categoryId === selectedCategory
   );
@@ -26,14 +34,34 @@ export function PresetBar({
     filteredBusinessTypes[0];
 
   const handleCategoryChange = (nextCategory: IndustryCategoryId) => {
+    setConfirmNewProject(false);
     onSelectCategory(nextCategory);
   };
 
   const handleBusinessTypeChange = (nextId: string) => {
+    setConfirmNewProject(false);
     const matched = INDUSTRY_PRESETS.find((p) => p.id === nextId);
     if (matched) {
       onSelectBusinessType(matched);
     }
+  };
+
+  const handleNewProjectRequest = () => {
+    if (!hasUnsavedData) {
+      setConfirmNewProject(false);
+      onCreateNewProject();
+      return;
+    }
+    setConfirmNewProject(true);
+  };
+
+  const handleConfirmNewProject = () => {
+    setConfirmNewProject(false);
+    onCreateNewProject();
+  };
+
+  const handleCancelNewProject = () => {
+    setConfirmNewProject(false);
   };
 
   return (
@@ -43,13 +71,61 @@ export function PresetBar({
       className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-          Load Industry Preset
-        </span>
-        <span className="text-xs text-slate-500 dark:text-slate-400">
-          Auto-fills services, Schema @type &amp; brand colors
-        </span>
+        <div className="min-w-0">
+          <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">
+            Change Industry Preset
+          </span>
+          <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Preserves client identity; updates industry services, Schema @type &amp; palette
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleNewProjectRequest}
+          aria-label="Create New Project with clean DEMO defaults"
+          className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <FilePlus2 aria-hidden="true" className="w-3.5 h-3.5" />
+          <span>New Project</span>
+        </button>
       </div>
+
+      {/* Explicit Unsaved Client Data Warning before resetting via New Project */}
+      {confirmNewProject && (
+        <div
+          role="alert"
+          className="mb-3 rounded-md border border-amber-400/70 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-950 dark:text-amber-100 space-y-2.5"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle
+              aria-hidden="true"
+              className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+            />
+            <p className="leading-relaxed">
+              <strong>Unsaved client data will be cleared.</strong> Copy or download{' '}
+              <code className="font-mono">spec.md</code> first if you want to keep this project.
+              Starting a New Project clears all client fields and resets every verification flag.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pl-6">
+            <button
+              type="button"
+              onClick={handleConfirmNewProject}
+              className="inline-flex items-center min-h-[32px] px-3 py-1 text-xs font-semibold rounded-md bg-amber-600 hover:bg-amber-500 text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              Confirm New Project
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelNewProject}
+              className="inline-flex items-center min-h-[32px] px-3 py-1 text-xs font-medium rounded-md border border-amber-400/70 dark:border-amber-600/60 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
@@ -98,10 +174,15 @@ export function PresetBar({
       {activePreset && (
         <div className="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           <span>
-            Schema <code className="font-mono text-indigo-600 dark:text-indigo-400">{activePreset.schemaType}</code>
+            Schema{' '}
+            <code className="font-mono text-indigo-600 dark:text-indigo-400">
+              {activePreset.schemaType}
+            </code>
           </span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">{activePreset.services.length} default services</span>
+          <span className="font-mono tabular-nums">
+            {activePreset.services.length} default services
+          </span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1.5">
             <span>Palette</span>

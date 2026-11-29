@@ -174,7 +174,7 @@ export function generateProjectOverviewMarkdown(
 
   return `## Project Overview
 
-This build delivers a **${architectureLabelText(options.architectureLabel)}** styled in **${options.visualStyleLabel}** for **${options.businessName}** (${options.industryNiche}) serving **${options.cityRegionCountry}**, configured under **${options.complianceTitle}** privacy rules.
+This build delivers a **${architectureLabelText(options.architectureLabel)}** styled in **${options.visualStyleLabel}** for **${options.businessName}** (${options.industryNiche}) serving **${options.cityRegionCountry}**, prepared with the **${options.complianceTitle}** technical privacy checklist *(legal review required)*.
 
 | Scope Metric | Estimate / Summary |
 | :--- | :--- |
@@ -183,7 +183,7 @@ This build delivers a **${architectureLabelText(options.architectureLabel)}** st
 | **Estimated Development Hours** | **${overview.estimatedDevHoursRange}** — ${overview.hoursBreakdown} |
 | **Visual Design Style** | ${options.visualStyleLabel} |
 | **Core Services Featured** | **${state.services.length}** ${state.services.length === 1 ? 'service' : 'services'}${overview.serviceDetailPagesCount > 0 ? ' (with dedicated detail pages)' : ''} |
-| **Reputation Strategy** | ${state.reviewMethod === 'widget' ? 'Method A — Direct Live Review Widget Embed' : 'Method B — Verified Review Cards + Review Wall Link'} |
+| **Reputation Strategy** | ${state.reviewMethod === 'widget' ? 'Method A — Direct Live Review Widget Embed' : 'Method B — Curated Review Cards + Review Wall Link'} |
 | **Lead Capture Integration** | \`${state.formProvider}\` |`;
 }
 

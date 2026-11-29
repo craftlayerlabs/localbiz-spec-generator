@@ -12,7 +12,17 @@ import {
   SpecFormState,
   VisualDesignStyleId,
 } from './types/spec';
-import { generateSpecMarkdown, slugifyBusinessName } from './utils/markdownGenerator';
+import {
+  generateSpecMarkdown,
+  getSpecValidationWarnings,
+  slugifyBusinessName,
+} from './utils/markdownGenerator';
+import {
+  applyIndustryPreset,
+  createNewProjectState,
+  hasUnsavedClientData,
+  updateLocationModel,
+} from './utils/projectState';
 import { FormBuilder, SectionKey } from './components/FormBuilder';
 import { MarkdownPreview } from './components/MarkdownPreview';
 
@@ -38,6 +48,38 @@ function loadInitialState(): SpecFormState {
     return {
       ...INITIAL_FORM_STATE,
       ...parsed,
+      publicAddressConfirmed:
+        typeof parsed.publicAddressConfirmed === 'boolean'
+          ? parsed.publicAddressConfirmed
+          : false,
+      addressLocality:
+        typeof parsed.addressLocality === 'string' ? parsed.addressLocality : '',
+      addressRegion:
+        typeof parsed.addressRegion === 'string' ? parsed.addressRegion : '',
+      postalCode:
+        typeof parsed.postalCode === 'string' ? parsed.postalCode : '',
+      addressCountry:
+        typeof parsed.addressCountry === 'string' ? parsed.addressCountry : '',
+      trustSignalsVerified:
+        typeof parsed.trustSignalsVerified === 'boolean'
+          ? parsed.trustSignalsVerified
+          : false,
+      reviewsVerified:
+        typeof parsed.reviewsVerified === 'boolean' ? parsed.reviewsVerified : false,
+      reviewSource:
+        typeof parsed.reviewSource === 'string' ? parsed.reviewSource : '',
+      reviewVerificationDate:
+        typeof parsed.reviewVerificationDate === 'string'
+          ? parsed.reviewVerificationDate
+          : '',
+      ratingValue:
+        typeof parsed.ratingValue === 'string' ? parsed.ratingValue : '',
+      reviewCount:
+        typeof parsed.reviewCount === 'string' ? parsed.reviewCount : '',
+      emergencyAvailability:
+        typeof parsed.emergencyAvailability === 'string'
+          ? parsed.emergencyAvailability
+          : INITIAL_FORM_STATE.emergencyAvailability,
       standardSections: {
         ...DEFAULT_STANDARD_SECTIONS,
         ...(parsed.standardSections ?? {}),
@@ -142,71 +184,54 @@ export default function App() {
       () => {
         setToast(null);
       },
-      canUndo ? 5500 : 2800
+      canUndo ? 5500 : 3400
     );
   }, []);
 
   const handleFieldChange = useCallback(
     <K extends keyof SpecFormState>(field: K, value: SpecFormState[K]) => {
-      setFormState((prev) => ({ ...prev, [field]: value }));
+      setFormState((prev) => {
+        if (field === 'locationModel') {
+          return updateLocationModel(prev, value as SpecFormState['locationModel']);
+        }
+        return { ...prev, [field]: value };
+      });
     },
     []
   );
 
-  const applyPresetToState = useCallback(
+  // Operation A: Change Industry Preset (preserves client identity, clears previous-industry trust & review data)
+  const handleSelectBusinessType = useCallback(
     (preset: IndustryPreset) => {
-      setFormState((prev) => {
-        const cityOnly = prev.cityRegionCountry.split(',')[0]?.trim() || 'Your City';
-        const businessName = preset.businessNamePlaceholder;
-        return {
-          ...prev,
-          industryCategory: preset.categoryId,
-          businessTypeId: preset.id,
-          businessName,
-          industryNiche: preset.industryNiche,
-          schemaType: preset.schemaType,
-          locationModel: preset.locationModel,
-          openingHours: preset.openingHours,
-          trustSignals: preset.trustSignals,
-          primaryColor: preset.primaryColor,
-          secondarySurfaceColor: preset.secondarySurfaceColor,
-          ctaAccentColor: preset.ctaAccentColor,
-          backgroundColor: preset.backgroundColor,
-          headingFont: preset.headingFont,
-          bodyFont: preset.bodyFont,
-          visualVibe: preset.visualVibe,
-          services: preset.services.map((s, idx) => ({
-            id: `preset-${preset.id}-svc-${idx + 1}`,
-            title: s.title,
-            description: s.description,
-          })),
-          customSections: preset.customSections.map((c, idx) => ({
-            id: `preset-${preset.id}-custom-${idx + 1}`,
-            title: c.title,
-            description: c.description,
-          })),
-          pageTitle: preset.pageTitle
-            .replace('[City]', cityOnly)
-            .replace('[Business Name]', businessName),
-          metaDescription: preset.metaDescription
-            .replace('[City]', cityOnly)
-            .replace('[Business Name]', businessName),
-        };
-      });
-      showToast(`Loaded ${preset.label} preset`);
+      undoSnapshotRef.current = formState;
+      const { nextState, notices } = applyIndustryPreset(formState, preset);
+      setFormState(nextState);
+      const suffix = notices.length > 0 ? ` — ${notices[0]}` : '';
+      showToast(`Switched industry to ${preset.label}${suffix}`, true);
     },
-    [showToast]
+    [formState, showToast]
   );
 
   const handleSelectCategory = useCallback(
     (categoryId: IndustryCategoryId) => {
       const firstPreset = INDUSTRY_PRESETS.find((p) => p.categoryId === categoryId);
       if (firstPreset) {
-        applyPresetToState(firstPreset);
+        handleSelectBusinessType(firstPreset);
       }
     },
-    [applyPresetToState]
+    [handleSelectBusinessType]
   );
+
+  // Operation B: Create New Project (clean DEMO defaults, clears all client-specific data)
+  const handleCreateNewProject = useCallback(() => {
+    undoSnapshotRef.current = formState;
+    const freshState = createNewProjectState(
+      formState.industryCategory,
+      formState.businessTypeId
+    );
+    setFormState(freshState);
+    showToast('Started new DEMO project (previous client data cleared)', true);
+  }, [formState, showToast]);
 
   const handleApplyVisualThemePalette = useCallback(
     (styleId: VisualDesignStyleId) => {
@@ -254,6 +279,8 @@ export default function App() {
   }, []);
 
   const markdown = useMemo(() => generateSpecMarkdown(formState), [formState]);
+  const validationWarnings = useMemo(() => getSpecValidationWarnings(formState), [formState]);
+  const hasUnsavedData = useMemo(() => hasUnsavedClientData(formState), [formState]);
   const fileName = useMemo(
     () => `${slugifyBusinessName(formState.businessName)}-spec.md`,
     [formState.businessName]
@@ -302,11 +329,11 @@ export default function App() {
 
   const handleReset = useCallback(() => {
     undoSnapshotRef.current = formState;
-    setFormState(INITIAL_FORM_STATE);
-    showToast('Form reset to defaults', true);
+    setFormState(createNewProjectState());
+    showToast('Form reset to clean DEMO defaults', true);
   }, [formState, showToast]);
 
-  const handleUndoReset = useCallback(() => {
+  const handleUndo = useCallback(() => {
     if (undoSnapshotRef.current) {
       setFormState(undoSnapshotRef.current);
       undoSnapshotRef.current = null;
@@ -395,12 +422,14 @@ export default function App() {
           <FormBuilder
             state={formState}
             openSections={openSections}
+            hasUnsavedData={hasUnsavedData}
             onToggleSection={handleToggleSection}
             onExpandAll={handleExpandAll}
             onCollapseAll={handleCollapseAll}
             onChange={handleFieldChange}
             onSelectCategory={handleSelectCategory}
-            onSelectBusinessType={applyPresetToState}
+            onSelectBusinessType={handleSelectBusinessType}
+            onCreateNewProject={handleCreateNewProject}
             onApplyVisualThemePalette={handleApplyVisualThemePalette}
           />
         </div>
@@ -415,6 +444,7 @@ export default function App() {
           <MarkdownPreview
             markdown={markdown}
             fileName={fileName}
+            validationWarnings={validationWarnings}
             onCopy={handleCopy}
             onDownload={handleDownload}
             onReset={handleReset}
@@ -431,14 +461,14 @@ export default function App() {
         className="fixed bottom-5 right-5 z-50 pointer-events-none"
       >
         {toast && (
-          <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-900 text-slate-100 px-4 py-2.5 shadow-lg text-xs font-medium">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-900 text-slate-100 px-4 py-2.5 shadow-lg text-xs font-medium max-w-md">
             <Check aria-hidden="true" className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{toast.message}</span>
             {toast.canUndo && (
               <button
                 type="button"
-                onClick={handleUndoReset}
-                className="inline-flex items-center gap-1 ml-1 pl-2.5 border-l border-slate-700 text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer focus-visible:outline-none focus-visible:underline"
+                onClick={handleUndo}
+                className="inline-flex items-center gap-1 ml-1 pl-2.5 border-l border-slate-700 text-indigo-400 hover:text-indigo-300 font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:underline"
               >
                 <Undo2 aria-hidden="true" className="w-3.5 h-3.5" />
                 <span>Undo</span>

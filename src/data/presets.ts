@@ -34,19 +34,25 @@ export const INITIAL_FORM_STATE: SpecFormState = {
 
   projectMode: 'demo',
   locationModel: 'sab',
-  businessName: 'Summit Flow Plumbing Co.',
+  publicAddressConfirmed: false,
+  businessName: '',
   industryNiche: 'Residential & Emergency Plumbing',
   schemaType: 'Plumber',
   streetAddress: '',
+  addressLocality: '',
+  addressRegion: '',
+  postalCode: '',
+  addressCountry: '',
   geoCoordinates: '',
-  cityRegionCountry: 'Austin, TX, USA',
+  cityRegionCountry: '',
   languageLocale: 'en-US',
-  phone: '+1-512-555-0194',
-  email: 'dispatch@summitflowplumbing.example',
-  openingHours: 'Mo-Fr 07:00-19:00, Sa 08:00-16:00, 24/7 Emergency Dispatch',
-  serviceAreas: 'Austin, Round Rock, Cedar Park, Pflugerville, Lakeway',
-  trustSignals:
-    'Texas Master Plumber License #M-41892, Fully Bonded & Insured, BBB A+ Accredited, 2-Year Workmanship Warranty',
+  phone: '',
+  email: '',
+  openingHours: 'Mo-Fr 07:00-19:00, Sa 08:00-16:00',
+  emergencyAvailability: '24/7 Emergency Dispatch (verify with client)',
+  serviceAreas: '',
+  trustSignals: '',
+  trustSignalsVerified: false,
 
   jurisdiction: 'na',
 
@@ -59,23 +65,22 @@ export const INITIAL_FORM_STATE: SpecFormState = {
   bodyFont: 'DM Sans',
   visualVibe:
     'Clean, authoritative, high-trust tradesperson brand with crisp blue/amber contrast and zero clutter.',
-  competitorNotes:
-    'Differentiate from dated directory sites by featuring transparent upfront pricing, real local technician photography, and frictionless tap-to-call emergency access.',
+  competitorNotes: '',
 
   pageArchitecture: 'single-page',
   standardSections: { ...DEFAULT_STANDARD_SECTIONS },
   services: [
     {
       id: 'svc-1',
-      title: '24/7 Emergency Leak & Pipe Repair',
+      title: 'Emergency Leak & Pipe Repair',
       description:
-        'Rapid response for burst pipes, slab leaks, and urgent water shutoffs with fully stocked service trucks.',
+        'Rapid response for burst pipes, slab leaks, and urgent water shutoffs.',
     },
     {
       id: 'svc-2',
       title: 'Tankless & Standard Water Heaters',
       description:
-        'Same-day diagnostic, repair, and high-efficiency tankless water heater installation with manufacturer warranties.',
+        'Diagnostic, repair, and high-efficiency tankless or tank water heater installation.',
     },
     {
       id: 'svc-3',
@@ -93,9 +98,9 @@ export const INITIAL_FORM_STATE: SpecFormState = {
   customSections: [
     {
       id: 'custom-1',
-      title: 'Transparent Flat-Rate Price Estimator',
+      title: 'Upfront Service Scope & Estimate Guide',
       description:
-        'Interactive service tier selector showing typical upfront price ranges before a technician is dispatched, with a CTA to lock in an exact on-site quote.',
+        'Interactive service tier selector showing client-approved ballpark pricing ranges before dispatch, with a CTA to request an exact quote.',
     },
   ],
 
@@ -103,15 +108,20 @@ export const INITIAL_FORM_STATE: SpecFormState = {
 
   reviewMethod: 'cards',
   reviewWidgetUrl: '',
-  reviewFallbackUrl: 'https://g.page/r/summit-flow-plumbing-reviews',
-  reviewRatingSummary: '4.9 / 5.0 across 340+ verified Google reviews',
+  reviewFallbackUrl: '',
+  reviewsVerified: false,
+  reviewSource: '',
+  reviewVerificationDate: '',
+  ratingValue: '',
+  reviewCount: '',
+  reviewRatingSummary: '',
 
-  pageTitle: 'Summit Flow Plumbing | 24/7 Licensed Plumbers in Austin, TX',
+  pageTitle: 'Licensed Plumbers in [City] | [Business Name]',
   metaDescription:
-    'Fast, licensed residential plumbing in Austin, TX. Emergency leak repair, tankless water heaters, and drain clearing with upfront flat-rate pricing. Call today.',
+    'Residential plumbing in [City]. Leak repair, water heaters, and drain clearing. Contact [Business Name] to request an estimate.',
   googleMapsEmbedUrl: '',
   formProvider: 'Web3Forms',
-  formAccessKey: 'YOUR_WEB3FORMS_ACCESS_KEY',
+  formAccessKey: '',
 };
 
 export const INDUSTRY_PRESETS: IndustryPreset[] = [
@@ -125,10 +135,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'Plumber',
     industryNiche: 'Residential & Emergency Plumbing',
     locationModel: 'sab',
-    businessNamePlaceholder: 'Summit Flow Plumbing Co.',
-    openingHours: 'Mo-Fr 07:00-19:00, Sa 08:00-16:00, 24/7 Emergency Dispatch',
-    trustSignals:
-      'Licensed Master Plumber, Fully Bonded & Insured, Upfront Flat-Rate Pricing, 2-Year Workmanship Warranty',
+    businessNamePlaceholder: 'Plumbing Business Name',
+    openingHours: 'Mo-Fr 07:00-19:00, Sa 08:00-16:00',
+    emergencyAvailability: '24/7 Emergency Dispatch (verify with client)',
+    suggestedTrustChecklist: [
+      'Verify active state/regional plumbing license number',
+      'Confirm general liability insurance & bonding status',
+      'Confirm written workmanship warranty terms',
+    ],
     primaryColor: '#0F3D5E',
     secondarySurfaceColor: '#F1F5F9',
     ctaAccentColor: '#D97706',
@@ -139,36 +153,36 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       'Clean, authoritative tradesperson brand with deep navy trust tones and high-visibility amber emergency CTAs.',
     services: [
       {
-        title: '24/7 Emergency Leak & Pipe Repair',
+        title: 'Emergency Leak & Pipe Repair',
         description:
-          'Rapid dispatch for burst pipes, slab leaks, and urgent shutoffs with fully stocked trucks.',
+          'Rapid dispatch for burst pipes, slab leaks, and urgent shutoffs.',
       },
       {
         title: 'Water Heater Repair & Tankless Installs',
         description:
-          'Same-day diagnostics and energy-efficient tankless or traditional water heater replacements.',
+          'Diagnostics and energy-efficient tankless or traditional water heater replacements.',
       },
       {
         title: 'Hydro-Jetting & Sewer Line Diagnostics',
         description:
-          'HD sewer camera inspections and root-clearing hydro-jetting for lasting drain flow.',
+          'Sewer camera inspections and high-pressure drain clearing for lasting flow.',
       },
       {
         title: 'Whole-Home Repiping & Water Filtration',
         description:
-          'PEX/copper repiping, water softeners, and carbon filtration tailored to local water hardness.',
+          'PEX/copper repiping, water softeners, and carbon filtration tailored to local water conditions.',
       },
     ],
     customSections: [
       {
         title: 'Upfront Service Pricing Guide',
         description:
-          'Clear breakdown of diagnostic fee waivers with repair and common flat-rate service tiers.',
+          'Clear breakdown of client-confirmed diagnostic fees and common flat-rate service tiers.',
       },
     ],
-    pageTitle: '24/7 Licensed Plumbers in [City] | [Business Name]',
+    pageTitle: 'Licensed Plumbers in [City] | [Business Name]',
     metaDescription:
-      'Reliable residential & emergency plumbing in [City]. Leak repair, water heaters, and drain clearing with upfront flat-rate pricing. Licensed & insured.',
+      'Residential plumbing in [City]. Leak repair, water heaters, and drain clearing. Contact [Business Name] to request a quote.',
   },
   {
     id: 'hvac',
@@ -177,10 +191,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'HVACBusiness',
     industryNiche: 'Heating, Cooling & Indoor Air Quality',
     locationModel: 'hybrid',
-    businessNamePlaceholder: 'Northstar Climate Control',
-    openingHours: 'Mo-Sa 07:00-20:00, 24/7 No-Heat / No-AC Emergency Service',
-    trustSignals:
-      'NATE-Certified Technicians, EPA Section 608 Certified, Authorized Carrier/Trane Dealer, 10-Year Parts Warranty',
+    businessNamePlaceholder: 'HVAC Business Name',
+    openingHours: 'Mo-Sa 07:00-20:00',
+    emergencyAvailability: 'After-hours no-heat / no-AC emergency dispatch (verify with client)',
+    suggestedTrustChecklist: [
+      'Verify HVAC contractor license & EPA Section 608 certification',
+      'Confirm NATE or manufacturer dealer authorizations',
+      'Confirm parts & labor warranty terms',
+    ],
     primaryColor: '#1E3A5F',
     secondarySurfaceColor: '#F0F6FA',
     ctaAccentColor: '#DC2626',
@@ -193,34 +211,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'AC Repair & Seasonal Tune-Ups',
         description:
-          'Precision diagnostics, refrigerant checks, and rapid cooling restoration on all major brands.',
+          'Precision diagnostics, refrigerant checks, and cooling restoration on major brands.',
       },
       {
         title: 'Furnace & Heat Pump Installation',
         description:
-          'Manual J load-calculated system sizing and high-SEER heat pump or gas furnace replacements.',
+          'Load-calculated system sizing and high-efficiency heat pump or gas furnace replacements.',
       },
       {
         title: 'Ductless Mini-Split Systems',
         description:
-          'Zoned comfort solutions for additions, historic homes, and garages without invasive ductwork.',
+          'Zoned comfort solutions for additions, older homes, and garages without invasive ductwork.',
       },
       {
         title: 'Indoor Air Quality & Duct Sealing',
         description:
-          'HEPA filtration, whole-home dehumidifiers, and Aeroseal duct balancing for healthier air.',
+          'HEPA filtration, whole-home dehumidifiers, and duct balancing for cleaner air.',
       },
     ],
     customSections: [
       {
-        title: 'Seasonal Maintenance Club & Financing',
+        title: 'Seasonal Maintenance Plan & Financing',
         description:
-          'Two-tier annual tune-up membership comparison plus 0% APR financing pre-qualification info.',
+          'Comparison of annual tune-up plans and client-verified financing disclosures.',
       },
     ],
     pageTitle: 'HVAC Repair & AC Installation in [City] | [Business Name]',
     metaDescription:
-      'NATE-certified heating & cooling specialists in [City]. Same-day AC repair, heat pump installation, and seasonal tune-ups. Book online or call 24/7.',
+      'Heating & cooling specialists in [City]. AC repair, heat pump installation, and seasonal tune-ups by [Business Name].',
   },
   {
     id: 'electrical',
@@ -229,10 +247,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'Electrician',
     industryNiche: 'Residential & Commercial Electrical Services',
     locationModel: 'sab',
-    businessNamePlaceholder: 'VoltLine Master Electric',
-    openingHours: 'Mo-Fr 07:30-18:30, Sa 08:00-14:00, Emergency Fault Response',
-    trustSignals:
-      'State Licensed Master Electrician, NEC Code-Compliant Installations, $2M Liability Coverage, Background-Checked Techs',
+    businessNamePlaceholder: 'Electrical Contractor Name',
+    openingHours: 'Mo-Fr 07:30-18:30, Sa 08:00-14:00',
+    emergencyAvailability: 'Urgent electrical fault response (verify hours with client)',
+    suggestedTrustChecklist: [
+      'Verify Master Electrician / electrical contractor license number',
+      'Confirm liability insurance & permit-pulling credentials',
+      'Confirm code-compliance inspection process',
+    ],
     primaryColor: '#111827',
     secondarySurfaceColor: '#F8FAFC',
     ctaAccentColor: '#EAB308',
@@ -243,36 +265,36 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       'High-contrast charcoal and safety-amber industrial precision with crisp technical typography.',
     services: [
       {
-        title: '200-Amp Electrical Panel Upgrades',
+        title: 'Electrical Panel Upgrades',
         description:
           'Code-compliant breaker box replacements, grounding updates, and whole-home surge protection.',
       },
       {
         title: 'EV Charger Installation (Level 2)',
         description:
-          'Permitted Tesla Wall Connector and J1772 dedicated circuit installs with load calculations.',
+          'Permitted home EV charger dedicated circuit installs with panel load calculations.',
       },
       {
         title: 'Recessed Lighting & Smart Home Wiring',
         description:
-          'Architectural LED retrofits, landscape lighting, and Lutron smart dimmer integration.',
+          'Architectural LED retrofits, exterior lighting, and smart dimmer integration.',
       },
       {
         title: 'Standby Generators & Troubleshooting',
         description:
-          'Transfer switch installations, GFCI/AFCI safety upgrades, and urgent circuit fault diagnostics.',
+          'Transfer switch installations, GFCI/AFCI safety upgrades, and circuit fault diagnostics.',
       },
     ],
     customSections: [
       {
         title: 'EV Charger Readiness Checklist',
         description:
-          'Interactive 4-point panel capacity & garage setup checklist helping homeowners estimate EV install scope.',
+          'Interactive 4-point panel capacity & garage setup checklist helping homeowners prepare for an EV install quote.',
       },
     ],
     pageTitle: 'Licensed Electrician in [City] | [Business Name]',
     metaDescription:
-      'Master electricians serving [City]. Panel upgrades, Level 2 EV charger installs, recessed lighting, and code-compliant repairs. Request an estimate.',
+      'Residential & commercial electricians serving [City]. Panel upgrades, Level 2 EV chargers, lighting, and electrical repairs.',
   },
   {
     id: 'carpentry-woodwork',
@@ -281,10 +303,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'HomeAndConstructionBusiness',
     industryNiche: 'Custom Cabinetry, Trim & Architectural Woodwork',
     locationModel: 'hybrid',
-    businessNamePlaceholder: 'Oak & Mortise Custom Carpentry',
-    openingHours: 'Mo-Fr 08:00-17:30, Sa By Consultation',
-    trustSignals:
-      'Licensed Finish Carpenter, Sustainably Sourced Hardwoods, 5-Year Craftsmanship Guarantee, Dustless Jobsite Prep',
+    businessNamePlaceholder: 'Carpentry Studio Name',
+    openingHours: 'Mo-Fr 08:00-17:30',
+    emergencyAvailability: 'Saturday consultations by appointment (verify with client)',
+    suggestedTrustChecklist: [
+      'Verify contractor registration or carpentry license (where required)',
+      'Confirm liability insurance & jobsite protection practices',
+      'Confirm workmanship guarantee terms',
+    ],
     primaryColor: '#3B2F2F',
     secondarySurfaceColor: '#F7F4EF',
     ctaAccentColor: '#B45309',
@@ -302,7 +328,7 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Custom Kitchen Cabinetry & Islands',
         description:
-          'Dovetail hardwood drawers, soft-close inset doors, and bespoke pantry storage systems.',
+          'Hardwood drawers, soft-close inset doors, and bespoke pantry storage systems.',
       },
       {
         title: 'Crown Molding, Wainscoting & Trim',
@@ -312,19 +338,19 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Decks, Pergolas & Exterior Timber',
         description:
-          'Cedar and composite outdoor structures engineered for longevity and local building codes.',
+          'Cedar and composite outdoor structures built to local building codes.',
       },
     ],
     customSections: [
       {
         title: 'Wood Species & Finish Swatch Explorer',
         description:
-          'Interactive guide comparing White Oak, Walnut, Maple, and Painted Poplar options with lead times.',
+          'Interactive guide comparing White Oak, Walnut, Maple, and Painted Poplar options with client-confirmed lead times.',
       },
     ],
     pageTitle: 'Custom Carpentry & Built-In Cabinetry in [City] | [Business Name]',
     metaDescription:
-      'Master finish carpentry & custom woodwork in [City]. Built-in bookcases, bespoke cabinetry, architectural trim, and decks crafted to last.',
+      'Finish carpentry & custom woodwork in [City]. Built-in bookcases, bespoke cabinetry, architectural trim, and decks.',
   },
   {
     id: 'cleaning',
@@ -333,10 +359,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'HousekeepingService',
     industryNiche: 'Residential Eco-Friendly House Cleaning',
     locationModel: 'sab',
-    businessNamePlaceholder: 'BrightLeaf Home Cleaning',
+    businessNamePlaceholder: 'Cleaning Service Name',
     openingHours: 'Mo-Fr 08:00-18:00, Sa 09:00-15:00',
-    trustSignals:
-      '100% Background-Checked W-2 Staff, Insured & Bonded, Non-Toxic Plant-Based Products, 24-Hour Re-Clean Guarantee',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify bonding & general liability insurance',
+      'Confirm staff vetting / employee classification details',
+      'Confirm satisfaction or re-clean policy terms',
+    ],
     primaryColor: '#14532D',
     secondarySurfaceColor: '#F0FDF4',
     ctaAccentColor: '#16A34A',
@@ -349,46 +379,50 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Recurring Weekly & Bi-Weekly Cleaning',
         description:
-          'Consistent dedicated teams following our 52-point room-by-room maintenance checklist.',
+          'Consistent maintenance cleaning following a structured room-by-room checklist.',
       },
       {
         title: 'Deep Spring & First-Time Reset Cleans',
         description:
-          'Detail-focused scrubbing of baseboards, grout lines, vents, cabinets, and window sills.',
+          'Detail-focused cleaning of baseboards, grout lines, vents, cabinets, and window sills.',
       },
       {
         title: 'Move-In / Move-Out Turnover Cleaning',
         description:
-          'Landlord- and closing-ready empty-home sanitization including inside ovens and refrigerators.',
+          'Empty-home sanitization including inside ovens, cabinets, and refrigerators.',
       },
       {
         title: 'Post-Renovation Dust & Detail Cleanup',
         description:
-          'HEPA-filtered fine drywall dust removal and surface polishing after remodeling projects.',
+          'Fine drywall dust removal and surface detailing after remodeling projects.',
       },
     ],
     customSections: [
       {
-        title: '52-Point Room-by-Room Checklist Tabs',
+        title: 'Room-by-Room Cleaning Checklist Tabs',
         description:
           'Interactive tabbed checklist (Kitchen, Bathrooms, Bedrooms, Living Areas) showing exact tasks included in Standard vs Deep Clean.',
       },
     ],
-    pageTitle: 'Trusted Eco-Friendly House Cleaning in [City] | [Business Name]',
+    pageTitle: 'Residential House Cleaning in [City] | [Business Name]',
     metaDescription:
-      'Background-checked residential cleaning in [City]. Recurring maid service, deep cleans, and move-out turnovers backed by our 24-hour happiness guarantee.',
+      'Home cleaning services in [City]. Recurring maintenance cleans, deep cleans, and move-out turnovers by [Business Name].',
   },
   {
     id: 'pest-control',
     categoryId: 'home-trade',
     label: 'Pest Control',
     schemaType: 'HomeAndConstructionBusiness',
-    industryNiche: 'Eco-Smart Residential & Commercial Pest Control',
+    industryNiche: 'Residential & Commercial Pest Control',
     locationModel: 'sab',
-    businessNamePlaceholder: 'ShieldGuard Pest Solutions',
-    openingHours: 'Mo-Sa 07:30-19:00, Same-Day Urgent Treatment Available',
-    trustSignals:
-      'State Certified Pest Applicators, Pet- & Kid-Safe Botanical Treatments, 100% Pest-Free Re-Service Guarantee, QualityPro Accredited',
+    businessNamePlaceholder: 'Pest Control Business Name',
+    openingHours: 'Mo-Sa 07:30-19:00',
+    emergencyAvailability: 'Same-day urgent treatment availability (verify with client)',
+    suggestedTrustChecklist: [
+      'Verify state pest applicator license number',
+      'Confirm treatment safety disclosures for children & pets',
+      'Confirm re-service policy terms',
+    ],
     primaryColor: '#1E3A2F',
     secondarySurfaceColor: '#F3F7F4',
     ctaAccentColor: '#EA580C',
@@ -406,29 +440,29 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Termite Inspection & Baiting Systems',
         description:
-          'WDI real-estate inspections and non-invasive Sentricon colony elimination with annual monitoring.',
+          'Wood-destroying insect inspections and targeted colony monitoring treatments.',
       },
       {
         title: 'Rodent Exclusion & Attic Sealing',
         description:
-          'Humane trapping, entry-point hardware cloth sealing, and sanitization to keep mice out permanently.',
+          'Entry-point exclusion, trapping, and sanitation to prevent repeat rodent activity.',
       },
       {
         title: 'Mosquito, Tick & Yard Treatments',
         description:
-          'Monthly warm-season foliage treatments safe for children, pets, and pollinators.',
+          'Seasonal yard treatments tailored to local pest pressure.',
       },
     ],
     customSections: [
       {
         title: 'Interactive Local Pest Identifier',
         description:
-          'Quick visual selector of top 6 regional pests showing risk level, seasonal peak, and recommended treatment plan.',
+          'Quick visual selector of common regional pests showing seasonal activity and recommended inspection steps.',
       },
     ],
-    pageTitle: 'Safe, Licensed Pest Control in [City] | [Business Name]',
+    pageTitle: 'Licensed Pest Control in [City] | [Business Name]',
     metaDescription:
-      'Family- and pet-safe pest control in [City]. Ants, termites, rodents, and mosquitoes eliminated with our 100% pest-free re-service guarantee.',
+      'Residential & commercial pest control in [City]. Ants, termites, rodents, and seasonal yard treatments by [Business Name].',
   },
 
   // =========================================================================
@@ -441,10 +475,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'Dentist',
     industryNiche: 'Family, Preventive & Cosmetic Dentistry',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Harborview Dental Studio',
-    openingHours: 'Mo-Th 08:00-17:30, Fr 08:00-14:00, Emergency Toothache Slots Daily',
-    trustSignals:
-      'ADA Member Practice, Digital Low-Radiation X-Rays, Direct Insurance Billing, Sedation Options Available',
+    businessNamePlaceholder: 'Dental Clinic Name',
+    openingHours: 'Mo-Th 08:00-17:30, Fr 08:00-14:00',
+    emergencyAvailability: 'Urgent toothache slots (verify daily availability with clinic)',
+    suggestedTrustChecklist: [
+      'Verify DDS/DMD practitioner license numbers & professional memberships',
+      'Confirm accepted insurance networks & patient privacy (HIPAA/GDPR) notice',
+      'Confirm emergency & sedation services actually offered',
+    ],
     primaryColor: '#134E4A',
     secondarySurfaceColor: '#F0FDFA',
     ctaAccentColor: '#0D9488',
@@ -457,34 +495,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Preventive Exams & Gentle Cleanings',
         description:
-          'Comprehensive digital exams, oral cancer screenings, and stress-free periodontal hygiene care.',
+          'Comprehensive exams, digital imaging, and routine periodontal hygiene care.',
       },
       {
         title: 'Cosmetic Dentistry & Clear Aligners',
         description:
-          'Custom porcelain veneers, professional whitening, and 3D-scanned clear orthodontic aligners.',
+          'Porcelain veneers, professional whitening, and custom clear orthodontic aligners.',
       },
       {
         title: 'Dental Implants & Restorative Crowns',
         description:
-          'Same-day ceramic crowns, natural-looking tooth replacements, and durable bite restoration.',
+          'Ceramic crowns, tooth replacements, and durable bite restoration.',
       },
       {
-        title: 'Same-Day Emergency Dental Care',
+        title: 'Emergency Dental Care',
         description:
-          'Reserved daily appointments for severe toothaches, chipped teeth, and lost crowns.',
+          'Prompt evaluation for severe toothaches, chipped teeth, and lost crowns.',
       },
     ],
     customSections: [
       {
-        title: 'Accepted Insurance & New Patient Special',
+        title: 'Accepted Insurance & New Patient Guide',
         description:
-          'Clear grid of accepted PPO dental plans, membership plan for uninsured patients, and online intake link.',
+          'Clear list of clinic-confirmed insurance plans, financing/membership options, and intake instructions.',
       },
     ],
     pageTitle: 'Family & Cosmetic Dentist in [City] | [Business Name]',
     metaDescription:
-      'Gentle, modern dental care in [City]. Preventive cleanings, dental implants, clear aligners, and same-day emergency appointments. Accepting new patients.',
+      'Modern dental care in [City]. Preventive cleanings, dental implants, clear aligners, and restorative dentistry at [Business Name].',
   },
   {
     id: 'medspa',
@@ -493,10 +531,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'HealthAndBeautyBusiness',
     industryNiche: 'Medical Aesthetics, Injectables & Skin Rejuvenation',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Lumina Skin & MedSpa',
+    businessNamePlaceholder: 'MedSpa Clinic Name',
     openingHours: 'Tu-Fr 09:30-18:30, Sa 09:00-16:00',
-    trustSignals:
-      'Board-Certified Medical Director, RN & NP Master Injectors, FDA-Cleared Laser Devices, Complimentary VISIA Skin Consults',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify Medical Director credentials & RN/NP injector licenses',
+      'Confirm cleared device models & medical consultation disclaimers',
+      'Verify before/after photo patient consent releases',
+    ],
     primaryColor: '#1B3B36',
     secondarySurfaceColor: '#F5F0E8',
     ctaAccentColor: '#9A6B4C',
@@ -509,34 +551,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Neuromodulators & Dermal Fillers',
         description:
-          'Natural, balanced facial rejuvenation performed exclusively by licensed RN/NP medical injectors.',
+          'Balanced facial rejuvenation performed by licensed medical aesthetics practitioners.',
       },
       {
         title: 'HydraFacial & Medical-Grade Peels',
         description:
-          'Custom lymphatic cleansing, painless exfoliation, and antioxidant infusion for immediate glow.',
+          'Custom cleansing, gentle exfoliation, and targeted serum infusion.',
       },
       {
         title: 'Laser Skin Resurfacing & IPL',
         description:
-          'Targeted pigment correction, redness reduction, and collagen remodeling with minimal downtime.',
+          'Targeted pigment correction, redness reduction, and collagen stimulation.',
       },
       {
         title: 'Microneedling & Regenerative Skin Care',
         description:
-          'RF microneedling and medical-grade topical protocols designed for texture and scar smoothing.',
+          'Clinical microneedling and topical protocols tailored to texture and tone goals.',
       },
     ],
     customSections: [
       {
         title: 'Treatment Concern Matcher',
         description:
-          'Interactive selector by skin goal (Fine Lines, Sun Damage, Hydration, Acne Scars) recommending tailored treatments.',
+          'Interactive selector by skin goal recommending consultation pathways (with medical disclaimer).',
       },
     ],
-    pageTitle: 'Luxury MedSpa & Medical Aesthetics in [City] | [Business Name]',
+    pageTitle: 'MedSpa & Medical Aesthetics in [City] | [Business Name]',
     metaDescription:
-      'Physician-led MedSpa in [City] specializing in natural injectables, HydraFacials, laser rejuvenation, and personalized skin plans. Book a consult.',
+      'Medical aesthetics studio in [City] offering injectables, clinical facials, and laser skin rejuvenation. Request a consultation.',
   },
   {
     id: 'physical-therapy',
@@ -545,10 +587,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'MedicalClinic',
     industryNiche: 'Orthopedic & Sports Physical Therapy Clinic',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Stride & Restore Physical Therapy',
+    businessNamePlaceholder: 'Physical Therapy Clinic Name',
     openingHours: 'Mo-Fr 07:00-19:00, Sa 08:00-13:00',
-    trustSignals:
-      'Doctors of Physical Therapy (DPT), 1-on-1 Full-Hour Sessions, Direct Access (No Referral Needed), Most Major Insurance Accepted',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify clinician DPT / PT state license numbers',
+      'Confirm direct-access referral rules for the clinic jurisdiction',
+      'Confirm accepted insurance networks & session format',
+    ],
     primaryColor: '#0F4C5C',
     secondarySurfaceColor: '#F0F7F9',
     ctaAccentColor: '#0284C7',
@@ -561,34 +607,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Orthopedic & Post-Surgical Rehab',
         description:
-          'Structured ACL, rotator cuff, and joint replacement recovery milestones with dedicated 1-on-1 DPT care.',
+          'Structured ACL, rotator cuff, and joint replacement recovery milestones.',
       },
       {
         title: 'Sports Injury & Running Gait Analysis',
         description:
-          'Biomechanical assessment and return-to-sport strength programming for athletes of all levels.',
+          'Biomechanical assessment and return-to-sport strength programming.',
       },
       {
         title: 'Back, Neck & Spine Pain Relief',
         description:
-          'Manual therapy, dry needling, and targeted stabilization to resolve chronic disc and posture pain.',
+          'Manual therapy and targeted stabilization for spinal and posture-related pain.',
       },
       {
         title: 'Balance, Vestibular & Mobility Care',
         description:
-          'Targeted dizziness rehabilitation and fall-prevention conditioning for confident daily movement.',
+          'Targeted dizziness rehabilitation and fall-prevention conditioning.',
       },
     ],
     customSections: [
       {
         title: 'Body-Area Pain & Recovery Guide',
         description:
-          'Clickable region selector (Shoulder, Lower Back, Knee, Foot/Ankle) detailing typical recovery timelines and insurance eligibility.',
+          'Clickable region selector (Shoulder, Lower Back, Knee, Foot/Ankle) outlining evaluation steps and scheduling CTA.',
       },
     ],
-    pageTitle: '1-on-1 Physical Therapy & Sports Rehab in [City] | [Business Name]',
+    pageTitle: 'Physical Therapy & Sports Rehab in [City] | [Business Name]',
     metaDescription:
-      'Doctor-led physical therapy in [City]. Full-hour 1-on-1 orthopedic rehab, sports injury recovery, and back pain relief. Book an evaluation today.',
+      'Orthopedic & sports physical therapy in [City]. Post-surgical rehab, back pain relief, and movement evaluations at [Business Name].',
   },
   {
     id: 'barbershop',
@@ -597,10 +643,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'BarberShop',
     industryNiche: 'Classic & Modern Men’s Grooming Barbershop',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Iron & Blade Barbershop',
+    businessNamePlaceholder: 'Barbershop Name',
     openingHours: 'Tu-Fr 09:00-20:00, Sa 08:30-18:00, Su 10:00-16:00',
-    trustSignals:
-      'State Licensed Master Barbers, Hot-Towel Straight-Razor Finish, Online Walk-In Queue & Appointments, Complimentary Craft Espresso',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify state barber shop & master barber licenses',
+      'Confirm walk-in vs online appointment policy',
+      'Confirm exact service menu prices & durations',
+    ],
     primaryColor: '#18181B',
     secondarySurfaceColor: '#F4F4F5',
     ctaAccentColor: '#B45309',
@@ -618,29 +668,29 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Beard Sculpting & Hot Towel Conditioning',
         description:
-          'Sharp razor line-up, aromatic steam towel wrap, and natural beard oil finish.',
+          'Razor line-up, aromatic steam towel wrap, and conditioning beard oil finish.',
       },
       {
         title: 'Traditional Straight-Razor Shave',
         description:
-          'Multi-towel prep, rich whipped lather, two-pass straight razor shave, and soothing alum balm.',
+          'Multi-towel prep, whipped lather, straight-razor shave, and soothing post-shave balm.',
       },
       {
-        title: 'The Full Executive Package',
+        title: 'Full Haircut & Beard Package',
         description:
-          'Tailored haircut, detailed beard trim, charcoal facial mask, and scalp massage.',
+          'Combined tailored haircut, detailed beard trim, and hot-towel finish.',
       },
     ],
     customSections: [
       {
         title: 'Transparent Menu & Barber Booking Cards',
         description:
-          'Clean service menu with exact durations and pricing paired with direct individual barber booking links.',
+          'Clean service menu with client-confirmed durations and pricing paired with direct booking links.',
       },
     ],
-    pageTitle: 'Classic Barbershop & Skin Fades in [City] | [Business Name]',
+    pageTitle: 'Barbershop & Skin Fades in [City] | [Business Name]',
     metaDescription:
-      'Master barbers in [City] offering precision haircuts, skin fades, hot-towel shaves, and beard sculpting. Book your chair online in 30 seconds.',
+      'Classic & modern barbershop in [City] offering precision haircuts, skin fades, hot-towel shaves, and beard sculpting.',
   },
   {
     id: 'tattoo-studio',
@@ -649,10 +699,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'TattooParlor',
     industryNiche: 'Custom Fine-Line, Blackwork & Illustrative Tattoo Studio',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Obsidian Needle Tattoo Collective',
-    openingHours: 'Tu-Sa 11:00-20:00, Su 12:00-18:00, Consultations & Walk-Ins',
-    trustSignals:
-      'Health Department Licensed & Inspected, Hospital-Grade Autoclave Sterilization, 100% Single-Use Cartridges, Vegan Cruelty-Free Inks',
+    businessNamePlaceholder: 'Tattoo Studio Name',
+    openingHours: 'Tu-Sa 11:00-20:00, Su 12:00-18:00',
+    emergencyAvailability: 'Consultations & walk-ins subject to artist availability',
+    suggestedTrustChecklist: [
+      'Verify local health department studio permit & sterilization standards',
+      'Confirm minimum age/ID policy & deposit terms',
+      'Confirm portfolio ownership & artist booking links',
+    ],
     primaryColor: '#121212',
     secondarySurfaceColor: '#F4F4F5',
     ctaAccentColor: '#DC2626',
@@ -665,34 +719,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Custom Large-Scale Sleeves & Backpieces',
         description:
-          'Collaborative design sessions with specialized artists across blackwork, neo-traditional, and realism.',
+          'Collaborative design sessions with resident artists across blackwork, traditional, and realism.',
       },
       {
         title: 'Fine-Line & Micro-Botanical Tattoos',
         description:
-          'Delicate single-needle precision linework crafted to age cleanly and gracefully.',
+          'Delicate single-needle precision linework designed to heal cleanly.',
       },
       {
         title: 'Cover-Ups & Reworks',
         description:
-          'Thoughtful custom redesigns transforming faded or unwanted pieces into cohesive new art.',
+          'Custom redesigns transforming faded or unwanted pieces into cohesive new art.',
       },
       {
-        title: 'Curated Flash Days & Walk-Ins',
+        title: 'Curated Flash Sheets',
         description:
-          'Original artist flash sheets available weekly with transparent piece pricing.',
+          'Original artist flash designs available with transparent piece pricing.',
       },
     ],
     customSections: [
       {
         title: 'Artist Portfolio Filter & Booking Inquiry',
         description:
-          'Filterable resident artist showcase by tattoo style (Fine-Line, Traditional, Blackwork) with placement & sizing intake form.',
+          'Filterable resident artist showcase by tattoo style with placement & sizing intake form.',
       },
     ],
-    pageTitle: 'Custom Tattoo Studio & Resident Artists in [City] | [Business Name]',
+    pageTitle: 'Custom Tattoo Studio & Artists in [City] | [Business Name]',
     metaDescription:
-      'Licensed custom tattoo studio in [City]. Fine-line, blackwork, traditional, and cover-up artists in a sterile, welcoming studio. Request a consult.',
+      'Custom tattoo studio in [City]. Explore resident artist portfolios for fine-line, blackwork, traditional, and cover-up tattoos.',
   },
 
   // =========================================================================
@@ -705,10 +759,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'AutoRepair',
     industryNiche: 'Independent Full-Service Automotive Repair',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Ironworks Auto & Diagnostics',
+    businessNamePlaceholder: 'Auto Repair Shop Name',
     openingHours: 'Mo-Fr 07:30-18:00, Sa 08:00-13:00',
-    trustSignals:
-      'ASE Blue Seal Certified Shop, 3-Year / 36,000-Mile Nationwide Warranty, Digital Vehicle Inspections with Photos',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify ASE certifications & state repair shop registration',
+      'Confirm parts & labor warranty duration/mileage terms',
+      'Confirm supported vehicle makes (domestic, Asian, European, EV)',
+    ],
     primaryColor: '#1E293B',
     secondarySurfaceColor: '#F1F5F9',
     ctaAccentColor: '#EA580C',
@@ -721,34 +779,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Factory-Scheduled Maintenance & Oil Service',
         description:
-          'Warranty-safe mileage intervals, synthetic oil changes, and 40-point photo inspection reports.',
+          'Warranty-safe mileage intervals, synthetic oil service, and multi-point safety inspections.',
       },
       {
         title: 'Brake Systems, Suspension & Alignment',
         description:
-          'OEM-grade pads, rotors, shocks, struts, and precision four-wheel laser alignments.',
+          'OEM-grade pads, rotors, shocks, struts, and precision four-wheel alignments.',
       },
       {
         title: 'Engine Diagnostics & Check Engine Light',
         description:
-          'Dealer-level OBD-II telemetry, electrical fault tracing, and hybrid/EV maintenance.',
+          'Advanced OBD-II diagnostics, electrical fault tracing, and hybrid/EV maintenance.',
       },
       {
         title: 'Transmission, Cooling & AC Service',
         description:
-          'Fluid exchanges, radiator replacements, and R-1234yf / R-134a climate control repairs.',
+          'Fluid exchanges, radiator replacements, and automotive climate control repairs.',
       },
     ],
     customSections: [
       {
         title: 'Digital Vehicle Inspection (DVI) Preview',
         description:
-          'Explains how customers receive SMS photo/video inspection reports with transparent approval before any wrench turns.',
+          'Explains how customers review inspection findings and approve estimates before repair work begins.',
       },
     ],
-    pageTitle: 'ASE-Certified Auto Repair in [City] | [Business Name]',
+    pageTitle: 'Auto Repair & Diagnostics in [City] | [Business Name]',
     metaDescription:
-      'Honest, ASE-certified auto repair & diagnostics in [City]. Brakes, scheduled maintenance, engine diagnostics, and 3-year/36k-mile warranty.',
+      'Independent auto repair & diagnostics in [City]. Brakes, scheduled maintenance, and engine diagnostics at [Business Name].',
   },
   {
     id: 'auto-detailing',
@@ -757,10 +815,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'AutoWash',
     industryNiche: 'Ceramic Coating, Paint Correction & Mobile Detailing',
     locationModel: 'hybrid',
-    businessNamePlaceholder: 'Apex Gloss Auto Detailing',
-    openingHours: 'Mo-Sa 08:00-18:00, Mobile & Climate-Controlled Studio Bays',
-    trustSignals:
-      'IDA Certified Detailer, Authorized Ceramic Pro Installer, Carfax-Reported Coating Warranty, Deionized Spot-Free Water',
+    businessNamePlaceholder: 'Auto Detailing Studio Name',
+    openingHours: 'Mo-Sa 08:00-18:00',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify detailing certifications & authorized coating installer status',
+      'Confirm garage/bailee insurance coverage for client vehicles',
+      'Confirm studio vs mobile water/power requirements',
+    ],
     primaryColor: '#0F172A',
     secondarySurfaceColor: '#F8FAFC',
     ctaAccentColor: '#2563EB',
@@ -771,48 +833,52 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       'Showroom obsidian and crisp cobalt sheen with high-impact before/after gloss comparisons and clear vehicle-size tiers.',
     services: [
       {
-        title: '5-Year & 9-Year Ceramic Coatings',
+        title: 'Ceramic Coatings',
         description:
-          'Hydrophobic SiO2 paint protection shielding against UV fade, road salt, and bird droppings.',
+          'Hydrophobic SiO2 paint protection shielding against UV fade, road grime, and environmental fallout.',
       },
       {
         title: 'Multi-Stage Paint Correction',
         description:
-          'Machine compounding and polishing to remove 85–95% of swirl marks, haze, and light scratches.',
+          'Machine compounding and polishing to reduce swirl marks, haze, and light surface defects.',
       },
       {
         title: 'Deep Interior Restoration & Steam',
         description:
-          'Hot-water carpet extraction, leather conditioning, odor neutralization, and UV matte protection.',
+          'Carpet extraction, leather conditioning, odor treatment, and UV interior protection.',
       },
       {
         title: 'Paint Protection Film (PPF)',
         description:
-          'Self-healing optically clear rock-chip armor for high-impact front clips and hoods.',
+          'Optically clear stone-chip protection for high-impact front clips and hoods.',
       },
     ],
     customSections: [
       {
         title: 'Vehicle Size Package Selector',
         description:
-          'Toggle between Coupe/Sedan, Crossover/SUV, and Truck/3-Row to see exact transparent detailing package prices.',
+          'Toggle between Coupe/Sedan, Crossover/SUV, and Truck/3-Row to display client-confirmed detailing packages.',
       },
     ],
     pageTitle: 'Ceramic Coating & Auto Detailing in [City] | [Business Name]',
     metaDescription:
-      'IDA-certified auto detailing, ceramic coatings, and paint correction in [City]. Studio & mobile packages with transparent vehicle-size pricing.',
+      'Auto detailing, ceramic coatings, and paint correction in [City]. Studio & mobile packages tailored by vehicle size.',
   },
   {
     id: 'mobile-laptop-repair',
     categoryId: 'auto-tech',
     label: 'Mobile & Laptop Repair',
     schemaType: 'ElectronicsStore',
-    industryNiche: 'Same-Day Smartphone, Tablet & Computer Repair',
+    industryNiche: 'Smartphone, Tablet & Computer Repair',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'CircuitFix Tech Repair Lab',
-    openingHours: 'Mo-Sa 09:00-19:00, Su 11:00-17:00, Most Repairs Under 45 Mins',
-    trustSignals:
-      'Lifetime Warranty on Screen Repairs, Micro-Soldering Board Specialists, Strict Zero-Data-Access Privacy Policy, OEM-Grade Parts',
+    businessNamePlaceholder: 'Tech Repair Shop Name',
+    openingHours: 'Mo-Sa 09:00-19:00, Su 11:00-17:00',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Confirm repair parts & labor warranty terms',
+      'Confirm customer data privacy & device passcode policy',
+      'Confirm OEM vs aftermarket part disclosure practices',
+    ],
     primaryColor: '#0F172A',
     secondarySurfaceColor: '#F1F5F9',
     ctaAccentColor: '#4F46E5',
@@ -823,36 +889,36 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       'Clean precision tech-lab aesthetic—slate charcoal, crisp electric indigo highlights, instant device lookup clarity.',
     services: [
       {
-        title: 'iPhone & Android Screen Replacement',
+        title: 'Smartphone Screen & Battery Replacement',
         description:
-          'Same-hour OLED and LCD glass replacements preserving True Tone, Face ID, and water seals.',
+          'iPhone and Android display and battery replacements tested before handoff.',
       },
       {
         title: 'MacBook & Windows Laptop Repair',
         description:
-          'Battery swaps, USB-C charging ports, keyboard replacements, and NVMe SSD speed upgrades.',
+          'Battery swaps, USB-C charging ports, keyboard replacements, and SSD upgrades.',
       },
       {
         title: 'Liquid Damage & Data Recovery',
         description:
-          'Ultrasonic logic-board cleaning and micro-soldering recovery for photos and critical work files.',
+          'Board-level diagnostics and data recovery for photos and important files.',
       },
       {
         title: 'Game Console & Tablet Repair',
         description:
-          'HDMI port soldering for PS5/Xbox, Nintendo Switch digitizers, and iPad glass repairs.',
+          'HDMI port repairs, handheld digitizers, and tablet screen replacements.',
       },
     ],
     customSections: [
       {
         title: 'Instant Device & Issue Repair Lookup',
         description:
-          'Two-step selector (Device Brand/Model + Common Issue) displaying estimated turnaround time and starting repair price.',
+          'Two-step selector (Device Category + Common Issue) showing client-confirmed turnaround estimates and quote CTA.',
       },
     ],
-    pageTitle: 'Same-Day Phone & Laptop Repair in [City] | [Business Name]',
+    pageTitle: 'Phone & Laptop Repair in [City] | [Business Name]',
     metaDescription:
-      'Fast phone, MacBook, and PC repair in [City]. Cracked screens, batteries, charging ports, and data recovery backed by our lifetime parts warranty.',
+      'Smartphone, MacBook, and PC repair in [City]. Cracked screens, batteries, charging ports, and diagnostics at [Business Name].',
   },
 
   // =========================================================================
@@ -865,10 +931,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'LegalService',
     industryNiche: 'Local Trial, Family & Estate Law Practice',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Alder & Vance Law Group',
-    openingHours: 'Mo-Fr 08:30-17:30, Evening & Weekend Consultations by Appointment',
-    trustSignals:
-      'State Bar Licensed Attorneys, 25+ Years Combined Trial Experience, Super Lawyers Recognized, Confidential Case Reviews',
+    businessNamePlaceholder: 'Law Firm Name',
+    openingHours: 'Mo-Fr 08:30-17:30',
+    emergencyAvailability: 'Evening & weekend consultations by appointment (verify with firm)',
+    suggestedTrustChecklist: [
+      'Verify State Bar admission numbers & jurisdictions licensed to practice',
+      'Include mandatory attorney advertising & no-attorney-client-relationship disclaimers',
+      'Verify practice areas & consultation fee structure',
+    ],
     primaryColor: '#1E293B',
     secondarySurfaceColor: '#F8FAFC',
     ctaAccentColor: '#B45309',
@@ -903,12 +973,12 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Confidential Case Evaluation Process',
         description:
-          'Clear 3-step explanation of what happens during an initial consultation, including attorney-client disclaimer.',
+          'Clear 3-step explanation of an initial consultation including bar-compliant legal disclaimers.',
       },
     ],
-    pageTitle: 'Experienced Local Attorneys in [City] | [Business Name]',
+    pageTitle: 'Local Attorneys in [City] | [Business Name]',
     metaDescription:
-      'Dedicated legal counsel in [City] for estate planning, family law, and business matters. Schedule a confidential consultation with our attorneys.',
+      'Legal counsel in [City] for estate planning, family law, and business matters. Request a confidential consultation with [Business Name].',
   },
   {
     id: 'cpa-accounting',
@@ -917,10 +987,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'AccountingService',
     industryNiche: 'Small Business Tax Strategy, Bookkeeping & Advisory CPA',
     locationModel: 'hybrid',
-    businessNamePlaceholder: 'Meridian CPA & Tax Advisory',
-    openingHours: 'Mo-Fr 08:30-17:30, Extended Tax Season Hours Feb–Apr',
-    trustSignals:
-      'Licensed Certified Public Accountants (CPA), AICPA Member Firm, QuickBooks Elite ProAdvisor, Bank-Grade Encrypted Client Portal',
+    businessNamePlaceholder: 'CPA Firm Name',
+    openingHours: 'Mo-Fr 08:30-17:30',
+    emergencyAvailability: 'Extended tax-season hours (verify dates with firm)',
+    suggestedTrustChecklist: [
+      'Verify CPA license numbers & state board of accountancy registration',
+      'Confirm professional memberships & software partner certifications',
+      'Confirm secure document portal link & tax-advice disclaimer',
+    ],
     primaryColor: '#102A43',
     secondarySurfaceColor: '#F0F4F8',
     ctaAccentColor: '#0F766E',
@@ -933,34 +1007,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Proactive Business Tax Strategy & Filing',
         description:
-          'S-Corp elections, quarterly tax projections, and federal/state return preparation minimizing legal liability.',
+          'Entity tax planning, quarterly projections, and federal/state return preparation.',
       },
       {
         title: 'Monthly Bookkeeping & Payroll',
         description:
-          'Clean monthly reconciliations, cash-flow dashboards, and automated multi-state payroll compliance.',
+          'Monthly reconciliations, cash-flow reporting, and payroll compliance support.',
       },
       {
         title: 'Fractional CFO & Growth Advisory',
         description:
-          'Margin analysis, budgeting, and lender-ready financial statements for scaling local businesses.',
+          'Margin analysis, budgeting, and lender-ready financial statements for growing businesses.',
       },
       {
-        title: 'Individual High-Earner & Equity Tax',
+        title: 'Individual & Equity Tax Planning',
         description:
-          'RSU/ISO planning, rental property schedules, and IRS notice representation.',
+          'Equity compensation planning, rental schedules, and tax notice representation.',
       },
     ],
     customSections: [
       {
         title: 'Monthly Accounting Tier Comparison',
         description:
-          'Clear 3-tier monthly retainer comparison (Essentials, Growth, Advisory) showing exact deliverables and onboarding timeline.',
+          'Clear 3-tier monthly engagement comparison showing client-approved deliverables and onboarding steps.',
       },
     ],
     pageTitle: 'Small Business CPA & Tax Advisory in [City] | [Business Name]',
     metaDescription:
-      'Proactive CPA firm in [City] offering business tax strategy, monthly bookkeeping, payroll, and fractional CFO advisory. Book a discovery call.',
+      'CPA firm in [City] offering business tax planning, monthly bookkeeping, payroll, and advisory services. Schedule a discovery call.',
   },
   {
     id: 'real-estate',
@@ -969,10 +1043,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'RealEstateAgent',
     industryNiche: 'Residential Buying, Selling & Neighborhood Advisory',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Keystone Neighborhood Realty',
-    openingHours: 'Mo-Su 08:30-20:00, Private Showings By Appointment',
-    trustSignals:
-      'Licensed Real Estate Brokerage, Top 2% Regional Sales Volume, 420+ Local Closings, Complimentary Staging Consultation',
+    businessNamePlaceholder: 'Real Estate Agency Name',
+    openingHours: 'Mo-Su 08:30-20:00',
+    emergencyAvailability: 'Private showings by appointment',
+    suggestedTrustChecklist: [
+      'Verify brokerage license number & managing broker disclosures',
+      'Include Equal Housing Opportunity & regional MLS disclaimers',
+      'Verify any market volume or closing statistics before publishing',
+    ],
     primaryColor: '#1C2B2D',
     secondarySurfaceColor: '#F6F5F2',
     ctaAccentColor: '#B45309',
@@ -985,34 +1063,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Strategic Home Selling & Marketing',
         description:
-          'Architectural photography, 3D tours, pre-listing staging, and data-backed pricing for maximum sale value.',
+          'Architectural photography, pre-listing staging guidance, and data-backed pricing strategy.',
       },
       {
-        title: 'Buyer Representation & Off-Market Access',
+        title: 'Buyer Representation',
         description:
-          'Neighborhood-by-neighborhood scouting, skilled offer negotiation, and trusted local inspector networks.',
+          'Neighborhood scouting, skilled offer negotiation, and closing coordination.',
       },
       {
         title: 'Relocation & First-Time Buyer Guidance',
         description:
-          'School-district insights, commute mapping, and step-by-step closing coordination.',
+          'Local neighborhood orientation and step-by-step transaction support.',
       },
       {
-        title: 'Free Local Home Valuation (CMA)',
+        title: 'Local Home Valuation (CMA)',
         description:
-          'Human-verified comparative market analysis using real recent neighborhood sales, not generic algorithms.',
+          'Agent-prepared comparative market analysis using recent neighborhood sales.',
       },
     ],
     customSections: [
       {
         title: 'Local Neighborhood Market Guides',
         description:
-          'Card strip highlighting 4–6 top local neighborhoods with median sale price, days on market, and lifestyle highlights.',
+          'Card strip highlighting key local neighborhoods with verified market context and buyer/seller CTAs.',
       },
     ],
-    pageTitle: 'Local Real Estate Agents & Home Valuation in [City] | [Business Name]',
+    pageTitle: 'Local Real Estate Agents in [City] | [Business Name]',
     metaDescription:
-      'Top-rated local real estate team in [City]. Strategic home selling, buyer representation, and accurate neighborhood market valuations.',
+      'Local real estate team in [City]. Home selling, buyer representation, and comparative market valuations from [Business Name].',
   },
 
   // =========================================================================
@@ -1023,12 +1101,16 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     categoryId: 'food-lifestyle',
     label: 'Restaurant & Cafe',
     schemaType: 'Restaurant',
-    industryNiche: 'Neighborhood Bistro & Wood-Fired Kitchen',
+    industryNiche: 'Neighborhood Bistro & Kitchen',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Osteria Verbena',
-    openingHours: 'Tu-Th 17:00-22:00, Fr-Sa 16:30-23:00, Su 11:00-21:00, Mo Closed',
-    trustSignals:
-      'Locally Sourced Seasonal Ingredients, James Beard Semifinalist Chef, 4.8 Stars on Google, Private Dining Available',
+    businessNamePlaceholder: 'Restaurant Name',
+    openingHours: 'Tu-Th 17:00-22:00, Fr-Sa 16:30-23:00, Su 11:00-21:00',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Confirm allergen & dietary labeling disclosures',
+      'Confirm live reservation provider link (OpenTable / Resy / direct)',
+      'Confirm exact current menu items and pricing',
+    ],
     primaryColor: '#292524',
     secondarySurfaceColor: '#FAF8F5',
     ctaAccentColor: '#9A3412',
@@ -1041,46 +1123,50 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Seasonal Dinner Menu',
         description:
-          'Handmade pastas, wood-fired mains, and market-driven small plates updated weekly.',
+          'Handmade dishes and market-driven plates crafted fresh by the kitchen.',
       },
       {
         title: 'Weekend Brunch & Espresso Bar',
         description:
-          'Wood-oven pastries, savory skillets, and craft morning cocktails every Saturday and Sunday.',
+          'Fresh pastries, savory brunch plates, and espresso drinks on weekends.',
       },
       {
-        title: 'Private Dining & Chef’s Table',
+        title: 'Private Dining & Group Events',
         description:
-          'Intimate seated menus for 12–40 guests with curated wine pairings and dedicated service.',
+          'Seated group menus and curated pairings for private celebrations.',
       },
       {
-        title: 'Curated Wine List & Craft Cocktails',
+        title: 'Curated Wine & Beverage Program',
         description:
-          'Low-intervention old-world wines, house-infused aperitifs, and zero-proof botanical pairings.',
+          'Thoughtfully selected wines, cocktails, and zero-proof botanical pairings.',
       },
     ],
     customSections: [
       {
         title: 'Interactive Menu Preview & Table Reservations',
         description:
-          'Filterable menu highlights (Dietary tags: GF, V, Vegetarian) paired with a direct OpenTable/Resy reservation CTA.',
+          'Filterable menu highlights (Dietary tags: GF, V, Vegetarian) paired with a direct reservation CTA.',
       },
     ],
-    pageTitle: '[Business Name] | Wood-Fired Kitchen & Wine Bar in [City]',
+    pageTitle: '[Business Name] | Neighborhood Kitchen in [City]',
     metaDescription:
-      'Neighborhood bistro in [City] serving handmade pasta, wood-fired seasonal dishes, and curated wines. View our menu and reserve a table online.',
+      'Neighborhood restaurant in [City] serving seasonal dishes and curated beverages. View our menu and reserve a table.',
   },
   {
     id: 'artisan-bakery',
     categoryId: 'food-lifestyle',
     label: 'Artisan Bakery',
     schemaType: 'Bakery',
-    industryNiche: 'Naturally Leavened Sourdough & French Viennoiserie Bakery',
+    industryNiche: 'Naturally Leavened Sourdough & Viennoiserie Bakery',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Hearth & Crumb Bakehouse',
-    openingHours: 'We-Su 07:00-15:00 (Or Until Sold Out), Mo-Tu Closed',
-    trustSignals:
-      '100% Organic Stone-Milled Regional Flour, 36-Hour Cold-Fermented Sourdough, Baked Fresh Every Morning, Custom Event Pre-Orders',
+    businessNamePlaceholder: 'Artisan Bakery Name',
+    openingHours: 'We-Su 07:00-15:00',
+    emergencyAvailability: 'Open until sold out (verify daily schedule with bakery)',
+    suggestedTrustChecklist: [
+      'Confirm allergen disclosures (gluten, dairy, nuts, sesame)',
+      'Confirm custom cake & catering pre-order cutoff times',
+      'Confirm ingredient sourcing claims before publishing',
+    ],
     primaryColor: '#451A03',
     secondarySurfaceColor: '#FDF8F2',
     ctaAccentColor: '#C2410C',
@@ -1093,34 +1179,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Daily Sourdough Loaves & Baguettes',
         description:
-          'Country boules, seeded rye, and rosemary olive oil focaccia pulled hot from our deck ovens.',
+          'Country boules, seeded loaves, and seasonal focaccia baked fresh each morning.',
       },
       {
         title: 'Laminated Pastries & Viennoiserie',
         description:
-          'Cultured-butter croissants, cardamom buns, and seasonal fruit galettes baked at dawn.',
+          'Butter croissants, spiced buns, and seasonal fruit galettes.',
       },
       {
-        title: 'Custom Celebration & Wedding Cakes',
+        title: 'Custom Celebration Cakes',
         description:
-          'Bespoke tiered cakes and dessert tables crafted with local orchard fruit and Belgian chocolate.',
+          'Pre-ordered celebration cakes and pastry platters for local gatherings.',
       },
       {
         title: 'Morning Espresso & Catering Boxes',
         description:
-          'Pre-order pastry assortments for local office meetings, brunches, and weekend gatherings.',
+          'Pre-order pastry assortments for local offices, brunches, and events.',
       },
     ],
     customSections: [
       {
         title: 'Weekly Bake Schedule & Pre-Order Cutoff',
         description:
-          'Day-by-day specialty loaf calendar (e.g., Friday Jalapeño Cheddar, Saturday Brioche) with 48-hour pre-order CTA.',
+          'Day-by-day specialty loaf calendar with pre-order cutoff notice and order CTA.',
       },
     ],
     pageTitle: 'Artisan Sourdough & Pastry Bakery in [City] | [Business Name]',
     metaDescription:
-      'Small-batch sourdough bread, butter croissants, and custom celebration cakes baked fresh daily in [City]. View today’s bake schedule & pre-order.',
+      'Small-batch sourdough bread, pastries, and celebration cakes baked fresh in [City]. View the bake schedule & pre-order.',
   },
   {
     id: 'boutique-gym',
@@ -1129,10 +1215,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'ExerciseGym',
     industryNiche: 'Small-Group Strength Training, Pilates & Mobility Studio',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Forge & Flow Athletic Studio',
+    businessNamePlaceholder: 'Fitness Studio Name',
     openingHours: 'Mo-Fr 05:30-20:30, Sa-Su 07:00-16:00',
-    trustSignals:
-      'CSCS & Certified Strength Coaches, Capped 12-Person Classes, No Long-Term Lock-In Contracts, 14-Day Intro Trial Pass',
+    emergencyAvailability: '',
+    suggestedTrustChecklist: [
+      'Verify coach certifications (CSCS, NASM, Pilates, etc.)',
+      'Confirm class size caps, cancellation terms, and intro pass pricing',
+      'Confirm booking platform link (Mindbody / Momence / Walla)',
+    ],
     primaryColor: '#111827',
     secondarySurfaceColor: '#F3F4F6',
     ctaAccentColor: '#E11D48',
@@ -1145,34 +1235,34 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Small-Group Strength & Conditioning',
         description:
-          'Coach-led progressive barbell and kettlebell classes capped at 12 members for personalized form feedback.',
+          'Coach-led progressive strength classes focused on technique and measurable progress.',
       },
       {
-        title: 'Athletic Mobility & Reformer Recovery',
+        title: 'Athletic Mobility & Recovery',
         description:
-          'Core stability, joint longevity, and active stretch sessions balancing heavy training days.',
+          'Core stability, joint mobility, and active stretch sessions balancing training days.',
       },
       {
         title: '1-on-1 Personal Coaching',
         description:
-          'Custom periodized programming, body-composition check-ins, and habit accountability.',
+          'Individualized training programming and progress check-ins.',
       },
       {
-        title: '14-Day Intro Experience Pass',
+        title: 'Intro Experience Pass',
         description:
-          'Low-commitment introductory package including a movement screen and unlimited classes.',
+          'Introductory starter pass for new local members to try studio classes.',
       },
     ],
     customSections: [
       {
         title: 'Weekly Class Timetable & Intro Offer',
         description:
-          'Filterable daily class schedule (Strength, Conditioning, Mobility) paired with a high-conversion 14-Day Trial CTA.',
+          'Filterable daily class schedule paired with a client-confirmed introductory trial CTA.',
       },
     ],
     pageTitle: 'Small-Group Strength & Boutique Gym in [City] | [Business Name]',
     metaDescription:
-      'Coach-led small-group strength training, mobility classes, and personal coaching in [City]. Capped class sizes & no annual lock-in. Start a 14-day trial.',
+      'Coach-led small-group strength training, mobility classes, and personal coaching in [City] at [Business Name].',
   },
   {
     id: 'custom-tailoring',
@@ -1181,10 +1271,14 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
     schemaType: 'ClothingStore',
     industryNiche: 'Bespoke Suits, Bridal Alterations & Master Tailoring',
     locationModel: 'storefront',
-    businessNamePlaceholder: 'Sartoria Bellini Tailors',
-    openingHours: 'Tu-Fr 10:00-18:30, Sa 10:00-17:00, Private Fittings Available',
-    trustSignals:
-      '30+ Years Master Tailor Craftsmanship, Italian & British Mill Fabrics, Precision Bridal & Formal Specialist, Express Turnaround Option',
+    businessNamePlaceholder: 'Tailoring Atelier Name',
+    openingHours: 'Tu-Fr 10:00-18:30, Sa 10:00-17:00',
+    emergencyAvailability: 'Private fittings by appointment',
+    suggestedTrustChecklist: [
+      'Confirm standard & express alteration turnaround timelines',
+      'Confirm fabric mill partnerships actually stocked in-house',
+      'Confirm bridal fitting booking lead times & deposit policies',
+    ],
     primaryColor: '#1E293B',
     secondarySurfaceColor: '#F8F6F2',
     ctaAccentColor: '#92400E',
@@ -1197,33 +1291,33 @@ export const INDUSTRY_PRESETS: IndustryPreset[] = [
       {
         title: 'Bespoke & Made-to-Measure Suiting',
         description:
-          'Full canvas suits and jackets cut from Loro Piana, Vitale Barberis, and Holland & Sherry cloths.',
+          'Custom-measured suits and jackets crafted from client-selected suiting fabrics.',
       },
       {
         title: 'Bridal Gown & Eveningwear Alterations',
         description:
-          'Delicate lace hemming, bodice restructuring, and custom bustles handled with multi-fitting precision.',
+          'Delicate lace hemming, bodice adjustments, and custom bustles with multi-fitting care.',
       },
       {
         title: 'Executive Wardrobe & Denim Tailoring',
         description:
-          'Jacket sleeve shortening, trouser tapering, original-hem denim, and coat relining.',
+          'Jacket sleeve adjustments, trouser tapering, original-hem denim, and coat relining.',
       },
       {
-        title: 'Wedding Party & Tuxedo Styling',
+        title: 'Wedding Party Styling & Fittings',
         description:
-          'Coordinated groom and groomsmen fittings with guaranteed event-week readiness.',
+          'Coordinated groom and wedding party fittings timed to the event date.',
       },
     ],
     customSections: [
       {
         title: '3-Fitting Journey & Turnaround Guide',
         description:
-          'Visual timeline explaining Measurement, Basted Fitting, and Final Press for bespoke suiting and bridal alterations.',
+          'Visual timeline explaining Measurement, Basted Fitting, and Final Press for suiting and bridal alterations.',
       },
     ],
-    pageTitle: 'Master Tailor, Bespoke Suits & Alterations in [City] | [Business Name]',
+    pageTitle: 'Tailor, Bespoke Suits & Alterations in [City] | [Business Name]',
     metaDescription:
-      'Master tailoring, made-to-measure suiting, and bridal gown alterations in [City]. Precision craftsmanship & private fittings. Book your appointment.',
+      'Tailoring, made-to-measure suiting, and bridal gown alterations in [City]. Schedule a private fitting with [Business Name].',
   },
 ];

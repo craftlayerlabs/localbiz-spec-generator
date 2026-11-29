@@ -21,6 +21,11 @@ import {
   VISUAL_DESIGN_STYLES,
 } from '../data/visualThemes';
 import { getJurisdictionCompliance } from '../utils/markdownGenerator';
+import {
+  validateAndNormalizePhone,
+  validateEmail,
+  validateReviewData,
+} from '../utils/validators';
 import { AccordionSection } from './AccordionSection';
 import { PresetBar } from './PresetBar';
 
@@ -36,12 +41,14 @@ export type SectionKey =
 interface FormBuilderProps {
   state: SpecFormState;
   openSections: Record<SectionKey, boolean>;
+  hasUnsavedData: boolean;
   onToggleSection: (key: SectionKey) => void;
   onExpandAll: () => void;
   onCollapseAll: () => void;
   onChange: <K extends keyof SpecFormState>(field: K, value: SpecFormState[K]) => void;
   onSelectCategory: (categoryId: IndustryCategoryId) => void;
   onSelectBusinessType: (preset: IndustryPreset) => void;
+  onCreateNewProject: () => void;
   onApplyVisualThemePalette: (styleId: VisualDesignStyleId) => void;
 }
 
@@ -168,17 +175,26 @@ function ColorTokenInput({ id, label, value, onChange }: ColorTokenInputProps) {
 export function FormBuilder({
   state,
   openSections,
+  hasUnsavedData,
   onToggleSection,
   onExpandAll,
   onCollapseAll,
   onChange,
   onSelectCategory,
   onSelectBusinessType,
+  onCreateNewProject,
   onApplyVisualThemePalette,
 }: FormBuilderProps) {
   const isSAB = state.locationModel === 'sab';
   const compliance = getJurisdictionCompliance(state.jurisdiction);
   const selectedVisualStyle = getVisualDesignStyle(state.visualDesignStyle);
+  const phoneValidation = validateAndNormalizePhone(
+    state.phone,
+    state.jurisdiction,
+    state.languageLocale
+  );
+  const emailValidation = validateEmail(state.email);
+  const reviewValidation = validateReviewData(state);
 
   const checkedStandardCount = STANDARD_SECTION_OPTIONS.filter(
     (opt) => state.standardSections[opt.key]
@@ -263,8 +279,10 @@ export function FormBuilder({
       <PresetBar
         selectedCategory={state.industryCategory}
         selectedBusinessTypeId={state.businessTypeId}
+        hasUnsavedData={hasUnsavedData}
         onSelectCategory={onSelectCategory}
         onSelectBusinessType={onSelectBusinessType}
+        onCreateNewProject={onCreateNewProject}
       />
 
       {/* Section Controls */}
@@ -411,7 +429,7 @@ export function FormBuilder({
               );
             })}
           </div>
-          {isSAB && (
+          {isSAB ? (
             <div
               role="status"
               className="mt-2.5 flex items-start gap-2.5 rounded-md border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
@@ -427,6 +445,21 @@ export function FormBuilder({
                 in the spec output.
               </span>
             </div>
+          ) : (
+            <label className="mt-2.5 flex items-start gap-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 px-3.5 py-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={state.publicAddressConfirmed}
+                onChange={(e) => onChange('publicAddressConfirmed', e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-indigo-600 dark:accent-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              />
+              <span className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong className="text-slate-900 dark:text-slate-100">
+                  Client confirmed this street address is public
+                </strong>{' '}
+                — Required before emitting street address, geo coordinates, or map pins in JSON-LD.
+              </span>
+            </label>
           )}
         </fieldset>
 
@@ -475,15 +508,43 @@ export function FormBuilder({
           </div>
 
           <div>
-            <label htmlFor="cityRegionCountry" className={labelBaseClass}>
-              City / Region / Country
+            <label htmlFor="addressLocality" className={labelBaseClass}>
+              City / Locality
             </label>
             <input
-              id="cityRegionCountry"
+              id="addressLocality"
               type="text"
-              value={state.cityRegionCountry}
-              onChange={(e) => onChange('cityRegionCountry', e.target.value)}
-              placeholder="e.g. Austin, TX, USA"
+              value={state.addressLocality}
+              onChange={(e) => onChange('addressLocality', e.target.value)}
+              placeholder="e.g. Austin"
+              className={inputBaseClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="addressRegion" className={labelBaseClass}>
+              State / Province / Region
+            </label>
+            <input
+              id="addressRegion"
+              type="text"
+              value={state.addressRegion}
+              onChange={(e) => onChange('addressRegion', e.target.value)}
+              placeholder="e.g. TX"
+              className={inputBaseClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="addressCountry" className={labelBaseClass}>
+              Country (ISO or Name)
+            </label>
+            <input
+              id="addressCountry"
+              type="text"
+              value={state.addressCountry}
+              onChange={(e) => onChange('addressCountry', e.target.value)}
+              placeholder="e.g. US, GB, DE"
               className={inputBaseClass}
             />
           </div>
@@ -501,6 +562,20 @@ export function FormBuilder({
                   onChange={(e) => onChange('streetAddress', e.target.value)}
                   placeholder="e.g. 420 Congress Ave, Suite 120"
                   className={inputBaseClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="postalCode" className={labelBaseClass}>
+                  Postal / ZIP Code
+                </label>
+                <input
+                  id="postalCode"
+                  type="text"
+                  value={state.postalCode}
+                  onChange={(e) => onChange('postalCode', e.target.value)}
+                  placeholder="e.g. 78701"
+                  className={`${inputBaseClass} font-mono`}
                 />
               </div>
 
@@ -536,45 +611,76 @@ export function FormBuilder({
 
           <div>
             <label htmlFor="phone" className={labelBaseClass}>
-              Phone (E.164 Format)
+              Phone (Local Display or E.164)
             </label>
             <input
               id="phone"
               type="tel"
               value={state.phone}
+              aria-invalid={!phoneValidation.isEmpty && !phoneValidation.isValid}
               onChange={(e) => onChange('phone', e.target.value)}
-              placeholder="+1-512-555-0194"
+              placeholder="e.g. (903) 893-3060 or +19038933060"
               className={`${inputBaseClass} font-mono`}
             />
+            {!phoneValidation.isEmpty && phoneValidation.isValid && phoneValidation.e164 && (
+              <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-mono">
+                Normalized tel: {phoneValidation.e164}
+              </p>
+            )}
+            {!phoneValidation.isEmpty && !phoneValidation.isValid && (
+              <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                Invalid phone — omitted from tel: links and JSON-LD.
+              </p>
+            )}
           </div>
 
           <div>
             <label htmlFor="email" className={labelBaseClass}>
-              Email Address
+              Email Address (Optional)
             </label>
             <input
               id="email"
               type="email"
               value={state.email}
+              aria-invalid={!emailValidation.isEmpty && !emailValidation.isValid}
               onChange={(e) => onChange('email', e.target.value)}
               placeholder="hello@business.com"
               className={inputBaseClass}
             />
+            {!emailValidation.isEmpty && !emailValidation.isValid && (
+              <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                Malformed email — omitted from JSON-LD and final spec.
+              </p>
+            )}
           </div>
 
           <div>
             <label htmlFor="openingHours" className={labelBaseClass}>
-              Opening Hours
+              Normal Opening Hours (Schema.org format)
             </label>
             <input
               id="openingHours"
               type="text"
               value={state.openingHours}
               onChange={(e) => onChange('openingHours', e.target.value)}
-              placeholder="Mo-Fr 08:00-18:00, Sa 09:00-14:00"
-              className={inputBaseClass}
+              placeholder="Mo,We,Fr 09:00-17:00; Sa 09:00-13:00"
+              className={`${inputBaseClass} font-mono`}
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="emergencyAvailability" className={labelBaseClass}>
+            Emergency / After-Hours Availability (Kept Separate from JSON-LD Hours)
+          </label>
+          <input
+            id="emergencyAvailability"
+            type="text"
+            value={state.emergencyAvailability}
+            onChange={(e) => onChange('emergencyAvailability', e.target.value)}
+            placeholder="e.g. 24/7 Emergency Dispatch, Evening consults by appointment"
+            className={inputBaseClass}
+          />
         </div>
 
         <div>
@@ -591,18 +697,31 @@ export function FormBuilder({
           />
         </div>
 
-        <div>
+        <div className="space-y-2">
           <label htmlFor="trustSignals" className={labelBaseClass}>
-            Verified Trust Signals &amp; Licenses (comma-separated)
+            Trust Signals &amp; Licenses (comma-separated — enter verified client facts only)
           </label>
           <textarea
             id="trustSignals"
             rows={2}
             value={state.trustSignals}
             onChange={(e) => onChange('trustSignals', e.target.value)}
-            placeholder="State License #12345, Fully Bonded & Insured, 2-Year Warranty"
+            placeholder="Enter client-confirmed license numbers, insurance, or written warranty terms..."
             className={`${inputBaseClass} resize-y`}
           />
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.trustSignalsVerified}
+              onChange={(e) => onChange('trustSignalsVerified', e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded accent-indigo-600 dark:accent-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            />
+            <span className="text-xs text-slate-600 dark:text-slate-400">
+              Client has verified all licenses, credentials, and claims above (unchecked items emit{' '}
+              <code className="font-mono">[ ]</code> instead of{' '}
+              <code className="font-mono">[✓]</code>)
+            </span>
+          </label>
         </div>
       </AccordionSection>
 
@@ -1225,11 +1344,11 @@ export function FormBuilder({
         id="reviews"
         stepNumber="06"
         title="Customer Reviews & Reputation Integration"
-        summary={
+        summary={`${
           state.reviewMethod === 'widget'
-            ? 'Method A: Direct Live Review Widget Embed'
-            : 'Method B: Verified Review Cards + Review Wall Link'
-        }
+            ? 'Method A: Live Widget Embed'
+            : 'Method B: Curated Review Cards'
+        } · ${reviewValidation.isVerified ? 'Source-Confirmed' : 'Unverified'}`}
         isOpen={openSections.reviews}
         onToggle={() => onToggleSection('reviews')}
       >
@@ -1245,8 +1364,8 @@ export function FormBuilder({
                 },
                 {
                   value: 'cards' as ReviewMethod,
-                  title: 'Method B: Verified Review Cards + Direct Review Wall Link',
-                  desc: 'Fast, zero-script verified testimonial cards linking out to your Google / Review Wall',
+                  title: 'Method B: Curated Review Cards + Direct Review Wall Link',
+                  desc: 'Fast, zero-script client-confirmed testimonial cards linking out to your Google / Review Wall',
                 },
               ] as const
             ).map((opt) => {
@@ -1312,35 +1431,110 @@ export function FormBuilder({
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div>
+            <label htmlFor="reviewFallbackUrlCards" className={labelBaseClass}>
+              Direct Google / Review Wall URL
+            </label>
+            <input
+              id="reviewFallbackUrlCards"
+              type="url"
+              value={state.reviewFallbackUrl}
+              onChange={(e) => onChange('reviewFallbackUrl', e.target.value)}
+              placeholder="https://g.page/r/your-business/review"
+              className={`${inputBaseClass} font-mono`}
+            />
+          </div>
+        )}
+
+        {/* Structured Rating & Source Verification Controls */}
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="reviewFallbackUrlCards" className={labelBaseClass}>
-                Direct Google / Review Wall URL
+              <label htmlFor="reviewSource" className={labelBaseClass}>
+                Review Source (Platform Name or Profile URL)
               </label>
               <input
-                id="reviewFallbackUrlCards"
-                type="url"
-                value={state.reviewFallbackUrl}
-                onChange={(e) => onChange('reviewFallbackUrl', e.target.value)}
-                placeholder="https://g.page/r/your-business/review"
+                id="reviewSource"
+                type="text"
+                value={state.reviewSource}
+                onChange={(e) => onChange('reviewSource', e.target.value)}
+                placeholder="e.g. Google Business Profile (https://g.page/...)"
+                className={inputBaseClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="reviewVerificationDate" className={labelBaseClass}>
+                Verification Date
+              </label>
+              <input
+                id="reviewVerificationDate"
+                type="date"
+                value={state.reviewVerificationDate}
+                onChange={(e) => onChange('reviewVerificationDate', e.target.value)}
                 className={`${inputBaseClass} font-mono`}
               />
             </div>
             <div>
-              <label htmlFor="reviewRatingSummary" className={labelBaseClass}>
-                Verified Rating Summary
+              <label htmlFor="ratingValue" className={labelBaseClass}>
+                Rating Value (1.0 – 5.0)
               </label>
               <input
-                id="reviewRatingSummary"
+                id="ratingValue"
                 type="text"
-                value={state.reviewRatingSummary}
-                onChange={(e) => onChange('reviewRatingSummary', e.target.value)}
-                placeholder="e.g. 4.9 / 5.0 across 340+ verified Google reviews"
-                className={inputBaseClass}
+                inputMode="decimal"
+                value={state.ratingValue}
+                aria-invalid={!reviewValidation.isRatingValueValid}
+                onChange={(e) => onChange('ratingValue', e.target.value)}
+                placeholder="e.g. 4.9"
+                className={`${inputBaseClass} font-mono`}
               />
+              {!reviewValidation.isRatingValueValid && (
+                <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                  Enter a numeric rating between 1.0 and 5.0.
+                </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="reviewCount" className={labelBaseClass}>
+                Review Count (Whole Number)
+              </label>
+              <input
+                id="reviewCount"
+                type="text"
+                inputMode="numeric"
+                value={state.reviewCount}
+                aria-invalid={!reviewValidation.isReviewCountValid}
+                onChange={(e) => onChange('reviewCount', e.target.value)}
+                placeholder="e.g. 142"
+                className={`${inputBaseClass} font-mono`}
+              />
+              {!reviewValidation.isReviewCountValid && (
+                <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                  Enter a whole positive integer (no &ldquo;+&rdquo; or text).
+                </p>
+              )}
             </div>
           </div>
-        )}
+
+          <label className="flex items-start gap-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 px-3.5 py-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.reviewsVerified}
+              onChange={(e) => onChange('reviewsVerified', e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded accent-indigo-600 dark:accent-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            />
+            <span className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <strong className="text-slate-900 dark:text-slate-100">
+                Client confirmed reviews &amp; rating against the source above
+              </strong>{' '}
+              — Without an explicit source and confirmation, ratings are marked{' '}
+              <code className="font-mono">Unverified / Requires Client Confirmation</code>.
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Review and AggregateRating remain omitted from business JSON-LD by default.
+              </span>
+            </span>
+          </label>
+        </div>
       </AccordionSection>
 
       {/* 07. Technical, SEO & Integrations */}
@@ -1449,7 +1643,9 @@ export function FormBuilder({
 
           <div>
             <label htmlFor="formAccessKey" className={labelBaseClass}>
-              {state.formProvider === 'Web3Forms' ? 'Form Access Key' : 'Formspree Endpoint ID'}
+              {state.formProvider === 'Web3Forms'
+                ? 'Public Form Access Key (or env var reference)'
+                : 'Formspree Endpoint ID (or env var reference)'}
             </label>
             <input
               id="formAccessKey"
@@ -1458,13 +1654,20 @@ export function FormBuilder({
               onChange={(e) => onChange('formAccessKey', e.target.value)}
               placeholder={
                 state.formProvider === 'Web3Forms'
-                  ? 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
-                  : 'mqazwxyz'
+                  ? 'e.g. env:VITE_WEB3FORMS_ACCESS_KEY'
+                  : 'e.g. env:VITE_FORMSPREE_ID'
               }
               className={`${inputBaseClass} font-mono`}
             />
           </div>
         </div>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          <strong className="text-slate-700 dark:text-slate-300">Client-side key notice:</strong>{' '}
+          <code className="font-mono">VITE_WEB3FORMS_ACCESS_KEY</code> is bundled into browser code
+          as a public form routing key — it is <strong>not</strong> a private server secret. Never
+          paste real client keys into public specs, demos, or Git repositories; reference{' '}
+          <code className="font-mono">env:VITE_WEB3FORMS_ACCESS_KEY</code> instead.
+        </p>
       </AccordionSection>
     </div>
   );
