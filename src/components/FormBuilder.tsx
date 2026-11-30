@@ -1,4 +1,4 @@
-import { Palette, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { CheckCircle2, Palette, Plus, ShieldAlert, Trash2, X } from 'lucide-react';
 import {
   ConversionAddOnsState,
   CustomSectionItem,
@@ -38,10 +38,17 @@ export type SectionKey =
   | 'reviews'
   | 'technical';
 
+export interface ImportBannerSummary {
+  importedFieldsCount: number;
+  warnings: string[];
+}
+
 interface FormBuilderProps {
   state: SpecFormState;
   openSections: Record<SectionKey, boolean>;
   hasUnsavedData: boolean;
+  importSummary: ImportBannerSummary | null;
+  onDismissImportSummary: () => void;
   onToggleSection: (key: SectionKey) => void;
   onExpandAll: () => void;
   onCollapseAll: () => void;
@@ -49,6 +56,8 @@ interface FormBuilderProps {
   onSelectCategory: (categoryId: IndustryCategoryId) => void;
   onSelectBusinessType: (preset: IndustryPreset) => void;
   onCreateNewProject: () => void;
+  onOpenAiFillPrompt: () => void;
+  onOpenImportJson: () => void;
   onApplyVisualThemePalette: (styleId: VisualDesignStyleId) => void;
 }
 
@@ -176,6 +185,8 @@ export function FormBuilder({
   state,
   openSections,
   hasUnsavedData,
+  importSummary,
+  onDismissImportSummary,
   onToggleSection,
   onExpandAll,
   onCollapseAll,
@@ -183,6 +194,8 @@ export function FormBuilder({
   onSelectCategory,
   onSelectBusinessType,
   onCreateNewProject,
+  onOpenAiFillPrompt,
+  onOpenImportJson,
   onApplyVisualThemePalette,
 }: FormBuilderProps) {
   const isSAB = state.locationModel === 'sab';
@@ -283,7 +296,57 @@ export function FormBuilder({
         onSelectCategory={onSelectCategory}
         onSelectBusinessType={onSelectBusinessType}
         onCreateNewProject={onCreateNewProject}
+        onOpenAiFillPrompt={onOpenAiFillPrompt}
+        onOpenImportJson={onOpenImportJson}
       />
+
+      {/* Post-Import Summary & Warnings Banner */}
+      {importSummary && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-lg border border-emerald-400/60 dark:border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-950/30 p-3.5 text-xs text-emerald-950 dark:text-emerald-100 space-y-2"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              <CheckCircle2
+                aria-hidden="true"
+                className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400"
+              />
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  Imported {importSummary.importedFieldsCount}{' '}
+                  {importSummary.importedFieldsCount === 1 ? 'field' : 'fields'} from AI JSON.
+                </p>
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-200/90 mt-0.5">
+                  Review imported values before exporting. Public address disclosure, credentials,
+                  and review ratings remain unverified until you confirm them manually.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissImportSummary}
+              aria-label="Dismiss import summary"
+              className="inline-flex items-center justify-center h-6 w-6 rounded text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200/50 dark:hover:bg-emerald-900/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <X aria-hidden="true" className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {importSummary.warnings.length > 0 && (
+            <div className="rounded-md border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/90 dark:bg-amber-950/40 px-3 py-2 text-amber-900 dark:text-amber-200 space-y-1">
+              <p className="font-semibold text-[11px]">
+                Review Warnings ({importSummary.warnings.length})
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-800 dark:text-amber-200/90">
+                {importSummary.warnings.map((w, idx) => (
+                  <li key={idx}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Section Controls */}
       <div className="flex items-center justify-between px-1">

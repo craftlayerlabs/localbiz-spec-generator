@@ -23,8 +23,11 @@ import {
   hasUnsavedClientData,
   updateLocationModel,
 } from './utils/projectState';
-import { FormBuilder, SectionKey } from './components/FormBuilder';
+import { AiImportResult } from './utils/aiFillExchange';
+import { FormBuilder, ImportBannerSummary, SectionKey } from './components/FormBuilder';
 import { MarkdownPreview } from './components/MarkdownPreview';
+import { AiFillPromptModal } from './components/AiFillPromptModal';
+import { ImportAiJsonModal } from './components/ImportAiJsonModal';
 
 const STORAGE_KEY_STATE = 'localbiz-spec-generator-state-v1';
 const STORAGE_KEY_OPEN = 'localbiz-spec-generator-open-v1';
@@ -132,6 +135,9 @@ export default function App() {
   const [mobilePanel, setMobilePanel] = useState<'form' | 'preview'>('form');
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [isAiPromptOpen, setIsAiPromptOpen] = useState(false);
+  const [isImportJsonOpen, setIsImportJsonOpen] = useState(false);
+  const [importSummary, setImportSummary] = useState<ImportBannerSummary | null>(null);
 
   const undoSnapshotRef = useRef<SpecFormState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -230,8 +236,30 @@ export default function App() {
       formState.businessTypeId
     );
     setFormState(freshState);
+    setImportSummary(null);
     showToast('Started new DEMO project (previous client data cleared)', true);
   }, [formState, showToast]);
+
+  const handleApplyAiImport = useCallback(
+    (result: AiImportResult) => {
+      if (!result.ok || !result.nextState) return;
+      undoSnapshotRef.current = formState;
+      setFormState(result.nextState);
+      setImportSummary({
+        importedFieldsCount: result.importedFieldsCount,
+        warnings: result.warnings,
+      });
+      const warnSuffix =
+        result.warnings.length > 0
+          ? ` (${result.warnings.length} warning${result.warnings.length === 1 ? '' : 's'} to review)`
+          : ' — review verification items';
+      showToast(
+        `Imported ${result.importedFieldsCount} field${result.importedFieldsCount === 1 ? '' : 's'}${warnSuffix}`,
+        true
+      );
+    },
+    [formState, showToast]
+  );
 
   const handleApplyVisualThemePalette = useCallback(
     (styleId: VisualDesignStyleId) => {
@@ -330,6 +358,7 @@ export default function App() {
   const handleReset = useCallback(() => {
     undoSnapshotRef.current = formState;
     setFormState(createNewProjectState());
+    setImportSummary(null);
     showToast('Form reset to clean DEMO defaults', true);
   }, [formState, showToast]);
 
@@ -352,14 +381,14 @@ export default function App() {
       </a>
 
       {/* Top Application Header */}
-      <header className="shrink-0 h-14 flex items-center justify-between gap-4 px-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="min-w-0 flex items-center gap-3">
-          <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
+      <header className="shrink-0 h-14 w-full max-w-full flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="min-w-0 flex-1 flex items-center gap-3">
+          <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
             LocalBiz Spec.md Generator
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Mobile Panel Switcher */}
           <div
             role="tablist"
@@ -371,7 +400,7 @@ export default function App() {
               role="tab"
               aria-selected={mobilePanel === 'form'}
               onClick={() => setMobilePanel('form')}
-              className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+              className={`px-2.5 sm:px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 mobilePanel === 'form'
                   ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -384,7 +413,7 @@ export default function App() {
               role="tab"
               aria-selected={mobilePanel === 'preview'}
               onClick={() => setMobilePanel('preview')}
-              className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+              className={`px-2.5 sm:px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 mobilePanel === 'preview'
                   ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -411,11 +440,11 @@ export default function App() {
       </header>
 
       {/* Split-Screen Workspace */}
-      <main id="workspace-main" className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
+      <main id="workspace-main" className="flex-1 min-h-0 w-full max-w-full grid grid-cols-1 lg:grid-cols-12">
         {/* Left Panel: Interactive Form Builder */}
         <div
           aria-label="Interactive Specification Form Builder"
-          className={`lg:col-span-6 xl:col-span-6 lg:border-r border-slate-200 dark:border-slate-800 lg:overflow-y-auto ${
+          className={`min-w-0 lg:col-span-6 xl:col-span-6 lg:border-r border-slate-200 dark:border-slate-800 lg:overflow-y-auto ${
             mobilePanel === 'form' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -423,6 +452,8 @@ export default function App() {
             state={formState}
             openSections={openSections}
             hasUnsavedData={hasUnsavedData}
+            importSummary={importSummary}
+            onDismissImportSummary={() => setImportSummary(null)}
             onToggleSection={handleToggleSection}
             onExpandAll={handleExpandAll}
             onCollapseAll={handleCollapseAll}
@@ -430,6 +461,8 @@ export default function App() {
             onSelectCategory={handleSelectCategory}
             onSelectBusinessType={handleSelectBusinessType}
             onCreateNewProject={handleCreateNewProject}
+            onOpenAiFillPrompt={() => setIsAiPromptOpen(true)}
+            onOpenImportJson={() => setIsImportJsonOpen(true)}
             onApplyVisualThemePalette={handleApplyVisualThemePalette}
           />
         </div>
@@ -437,7 +470,7 @@ export default function App() {
         {/* Right Panel: Live Markdown Preview */}
         <div
           aria-label="Live Markdown Output Preview"
-          className={`lg:col-span-6 xl:col-span-6 min-h-[70vh] lg:min-h-0 lg:overflow-hidden ${
+          className={`min-w-0 w-full max-w-full lg:col-span-6 xl:col-span-6 min-h-[70vh] lg:min-h-0 lg:overflow-hidden ${
             mobilePanel === 'preview' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
           }`}
         >
@@ -452,6 +485,21 @@ export default function App() {
           />
         </div>
       </main>
+
+      {/* AI Auto-Fill Prompt & Structured JSON Importer Modals */}
+      <AiFillPromptModal
+        isOpen={isAiPromptOpen}
+        state={formState}
+        onClose={() => setIsAiPromptOpen(false)}
+      />
+
+      <ImportAiJsonModal
+        isOpen={isImportJsonOpen}
+        state={formState}
+        hasUnsavedData={hasUnsavedData}
+        onApplyImport={handleApplyAiImport}
+        onClose={() => setIsImportJsonOpen(false)}
+      />
 
       {/* Accessible Live Toast Notification */}
       <div

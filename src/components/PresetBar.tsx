@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, FilePlus2 } from 'lucide-react';
+import { AlertTriangle, FileJson, FilePlus2, Sparkles } from 'lucide-react';
 import { INDUSTRY_CATEGORIES, INDUSTRY_PRESETS } from '../data/presets';
 import { IndustryCategoryId, IndustryPreset } from '../types/spec';
 
@@ -10,6 +10,8 @@ interface PresetBarProps {
   onSelectCategory: (categoryId: IndustryCategoryId) => void;
   onSelectBusinessType: (preset: IndustryPreset) => void;
   onCreateNewProject: () => void;
+  onOpenAiFillPrompt: () => void;
+  onOpenImportJson: () => void;
 }
 
 const selectBaseClass =
@@ -22,6 +24,8 @@ export function PresetBar({
   onSelectCategory,
   onSelectBusinessType,
   onCreateNewProject,
+  onOpenAiFillPrompt,
+  onOpenImportJson,
 }: PresetBarProps) {
   const [confirmNewProject, setConfirmNewProject] = useState(false);
 
@@ -70,7 +74,7 @@ export function PresetBar({
       aria-label="Categorized Industry Preset Selector"
       className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
         <div className="min-w-0">
           <span className="block text-xs font-semibold text-slate-800 dark:text-slate-100">
             Change Industry Preset
@@ -80,15 +84,37 @@ export function PresetBar({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleNewProjectRequest}
-          aria-label="Create New Project with clean DEMO defaults"
-          className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        >
-          <FilePlus2 aria-hidden="true" className="w-3.5 h-3.5" />
-          <span>New Project</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenAiFillPrompt}
+            aria-label="Generate AI Auto-Fill Prompt and Blank Template"
+            className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md border border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <Sparkles aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>AI Fill Prompt</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenImportJson}
+            aria-label="Import AI-generated JSON to auto-fill form"
+            className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <FileJson aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Import JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNewProjectRequest}
+            aria-label="Create New Project with clean DEMO defaults"
+            className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500/70 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <FilePlus2 aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>New Project</span>
+          </button>
+        </div>
       </div>
 
       {/* Explicit Unsaved Client Data Warning before resetting via New Project */}

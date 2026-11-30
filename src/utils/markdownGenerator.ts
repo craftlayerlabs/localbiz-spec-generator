@@ -462,7 +462,7 @@ ${ratingMetricLine}
 
   return `# Website Build Specification — ${businessName}
 
-> Generated with **LocalBiz Spec.md Generator (CraftLayer v1.2.1)**
+> Generated with **LocalBiz Spec.md Generator (CraftLayer v1.3.0)**
 > **Project Mode**: ${projectModeLabel}
 > **Location Model**: ${locationModelLabel}
 > **Compliance Checklist**: ${compliance.title} *(Technical guardrails — legal review required)*

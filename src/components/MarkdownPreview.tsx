@@ -123,11 +123,11 @@ export function MarkdownPreview({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-100/70 dark:bg-slate-950">
+    <div className="flex flex-col h-full w-full max-w-full min-w-0 bg-slate-100/70 dark:bg-slate-950">
       {/* Sticky Toolbar */}
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
-        <div className="min-w-0 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[200px] sm:max-w-[260px]">
+      <div className="sticky top-0 z-10 w-full max-w-full flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+        <div className="min-w-0 max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[180px] sm:max-w-[260px]">
             {fileName}
           </span>
           <span aria-hidden="true">·</span>
@@ -142,11 +142,11 @@ export function MarkdownPreview({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-semibold rounded-md bg-indigo-600 hover:bg-indigo-500 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-3.5 py-2 text-xs font-semibold rounded-md bg-indigo-600 hover:bg-indigo-500 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
           >
             {copied ? (
               <>
@@ -164,7 +164,7 @@ export function MarkdownPreview({
           <button
             type="button"
             onClick={onDownload}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-3.5 py-2 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
           >
             <Download aria-hidden="true" className="w-3.5 h-3.5" />
             <span>Download spec.md</span>
@@ -191,20 +191,22 @@ export function MarkdownPreview({
         <div
           role="region"
           aria-label="Specification validation notices"
-          className="px-4 sm:px-5 py-2.5 border-b border-amber-300/60 dark:border-amber-500/25 bg-amber-50/80 dark:bg-amber-950/30"
+          className="w-full max-w-full overflow-x-auto break-words px-3 sm:px-5 py-2.5 border-b border-amber-300/60 dark:border-amber-500/25 bg-amber-50/80 dark:bg-amber-950/30"
         >
-          <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200 min-w-0">
             <AlertTriangle
               aria-hidden="true"
               className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
             />
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1 break-words">
               <p className="font-semibold">
                 Validation Notices ({validationWarnings.length})
               </p>
-              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-800 dark:text-amber-200/90">
+              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-800 dark:text-amber-200/90 break-words">
                 {validationWarnings.map((warning, idx) => (
-                  <li key={idx}>{warning}</li>
+                  <li key={idx} className="break-words">
+                    {warning}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -217,22 +219,22 @@ export function MarkdownPreview({
         role="region"
         aria-label="Live Markdown Specification Output"
         tabIndex={0}
-        className="flex-1 overflow-auto p-4 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+        className="flex-1 w-full max-w-full min-w-0 overflow-auto p-3 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
       >
-        <pre className="font-mono text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
-          <code>
+        <pre className="w-full max-w-full overflow-x-auto font-mono text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
+          <code className="block w-full max-w-full break-words">
             {lines.map((line, idx) => (
               <div
                 key={idx}
-                className="flex gap-4 hover:bg-slate-200/40 dark:hover:bg-slate-900/70 rounded-xs px-1"
+                className="flex gap-2.5 sm:gap-4 min-w-0 hover:bg-slate-200/40 dark:hover:bg-slate-900/70 rounded-xs px-1"
               >
                 <span
                   aria-hidden="true"
-                  className="select-none w-8 shrink-0 text-right text-slate-400 dark:text-slate-600 tabular-nums text-[11px] leading-relaxed pt-[1px]"
+                  className="select-none w-7 sm:w-8 shrink-0 text-right text-slate-400 dark:text-slate-600 tabular-nums text-[11px] leading-relaxed pt-[1px]"
                 >
                   {idx + 1}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 break-words">
                   {line === '' ? '\u00A0' : renderHighlightedLine(line, idx)}
                 </span>
               </div>
