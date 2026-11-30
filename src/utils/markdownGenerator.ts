@@ -3,6 +3,8 @@ import { INDUSTRY_PRESETS } from '../data/presets';
 import { CONVERSION_ADDONS, getVisualDesignStyle } from '../data/visualThemes';
 import { buildLocalBusinessJsonLd, isPlaceholderValue } from './jsonLdBuilder';
 import { ProjectOverview } from './projectOverview';
+import { neutralizeInlineText } from './textSanitizer';
+import { APP_VERSION } from '../version';
 import { formatLocationSummary } from './projectState';
 import {
   validateAndNormalizePhone,
@@ -20,10 +22,22 @@ export function slugifyBusinessName(name: string): string {
   return cleaned || 'local-business';
 }
 
+/**
+ * Color tokens are printed upper-cased inside code spans AND inside a Markdown table.
+ * Valid hex values pass through; anything else is neutralized to a single safe line and
+ * "|" is replaced so a stray pipe cannot add a table column.
+ */
+const colorToken = (input: string): string => {
+  const safe = neutralizeInlineText(input);
+  if (/^#[0-9A-Fa-f]{3,8}$/.test(safe)) return safe.toUpperCase();
+  return safe.replace(/\|/g, '/').toUpperCase();
+};
+
 const chk = (checked: boolean): string => (checked ? '[✓]' : '[ ]');
 
 const val = (input: string, fallback = 'TBD — confirm with client'): string => {
-  const trimmed = (input ?? '').trim();
+  // Single-line + control/backtick-safe so pasted text cannot inject Markdown structure.
+  const trimmed = neutralizeInlineText(input);
   return trimmed.length > 0 ? trimmed : fallback;
 };
 
@@ -170,7 +184,9 @@ export function generateSpecMarkdown(state: SpecFormState): string {
   const emailCheck = validateEmail(state.email);
   const reviewCheck = validateReviewData(state);
   const formConfig = validateFormConfig(state);
-  const locationSummary = formatLocationSummary(state);
+  const locationSummary = neutralizeInlineText(formatLocationSummary(state));
+  const reviewSourceSafe = neutralizeInlineText(state.reviewSource);
+  const reviewDateSafe = neutralizeInlineText(state.reviewVerificationDate);
 
   const locationModelLabel =
     state.locationModel === 'storefront'
@@ -190,12 +206,12 @@ export function generateSpecMarkdown(state: SpecFormState): string {
 
   const serviceAreasList = state.serviceAreas
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => neutralizeInlineText(s))
     .filter((s) => !isPlaceholderValue(s));
 
   const trustSignalsList = state.trustSignals
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => neutralizeInlineText(s))
     .filter((s) => !isPlaceholderValue(s));
 
   const s = state.standardSections;
@@ -239,7 +255,7 @@ export function generateSpecMarkdown(state: SpecFormState): string {
   );
   if (state.emergencyAvailability.trim()) {
     jsonLdNotesLines.push(
-      `- **Emergency / After-Hours Availability**: Kept separate from Schema.org \`openingHours\` (\`${state.emergencyAvailability.trim()}\`); display in human-readable UI copy only.`
+      `- **Emergency / After-Hours Availability**: Kept separate from Schema.org \`openingHours\` (\`${neutralizeInlineText(state.emergencyAvailability)}\`); display in human-readable UI copy only.`
     );
   }
   for (const warning of jsonLdWarnings) {
@@ -344,9 +360,9 @@ ${structuredAddressLines}`;
 
   // Review & Rating Source Verification section — NEVER label unverified data as Verified
   const reviewStatusLabel = reviewCheck.isVerified
-    ? `Source-Confirmed (${state.reviewSource.trim()}${
-        state.reviewVerificationDate.trim()
-          ? ` — checked ${state.reviewVerificationDate.trim()}`
+    ? `Source-Confirmed (${reviewSourceSafe}${
+        reviewDateSafe
+          ? ` — checked ${reviewDateSafe}`
           : ''
       })`
     : 'Unverified / Requires Client Confirmation';
@@ -363,9 +379,9 @@ ${structuredAddressLines}`;
         : 'Review count TBD';
 
     ratingMetricLine = reviewCheck.isVerified
-      ? `- **Rating & Review Count**: ${scorePart} (${countPart}) — **Verified against source**: \`${state.reviewSource.trim()}\`${
-          state.reviewVerificationDate.trim()
-            ? ` *(Confirmed ${state.reviewVerificationDate.trim()})*`
+      ? `- **Rating & Review Count**: ${scorePart} (${countPart}) — **Verified against source**: \`${reviewSourceSafe}\`${
+          reviewDateSafe
+            ? ` *(Confirmed ${reviewDateSafe})*`
             : ''
         }`
       : `- **Rating & Review Count**: \`Unverified / Requires Client Confirmation\` *(Draft figures: ${scorePart}, ${countPart} — DO NOT display as verified or publish until source and client confirmation are recorded)*`;
@@ -375,12 +391,12 @@ ${structuredAddressLines}`;
 
   const reviewSourceLine = `- **Review Source**: ${
     reviewCheck.hasVerifiedSource
-      ? `\`${state.reviewSource.trim()}\``
+      ? `\`${reviewSourceSafe}\``
       : '`Not provided — Unverified / Requires Client Confirmation`'
   }`;
   const reviewDateLine = `- **Verification Date**: ${
-    state.reviewVerificationDate.trim()
-      ? `\`${state.reviewVerificationDate.trim()}\``
+    reviewDateSafe
+      ? `\`${reviewDateSafe}\``
       : '`Not recorded`'
   }`;
   const reviewVerificationStatusLine = `- **Verification Status**: **${reviewStatusLabel}**`;
@@ -462,7 +478,7 @@ ${ratingMetricLine}
 
   return `# Website Build Specification — ${businessName}
 
-> Generated with **LocalBiz Spec.md Generator (CraftLayer v1.3.0)**
+> Generated with **LocalBiz Spec.md Generator (CraftLayer v${APP_VERSION})**
 > **Project Mode**: ${projectModeLabel}
 > **Location Model**: ${locationModelLabel}
 > **Compliance Checklist**: ${compliance.title} *(Technical guardrails — legal review required)*
@@ -520,10 +536,10 @@ ${visualStyleDirectivesMarkdown}
 ### Color Tokens
 | Token | Hex Value | Usage |
 | :--- | :--- | :--- |
-| **Primary Brand** | \`${state.primaryColor.toUpperCase()}\` | Headers, primary typography anchors, trust badges, key brand accents |
-| **Secondary Surface** | \`${state.secondarySurfaceColor.toUpperCase()}\` | Alternating section backgrounds, subtle cards, callout panels |
-| **CTA Accent** | \`${state.ctaAccentColor.toUpperCase()}\` | High-contrast primary action buttons (Call Now, Request Quote, Book) |
-| **Page Background** | \`${state.backgroundColor.toUpperCase()}\` | Main canvas background (verify >= 4.5:1 WCAG AA text contrast) |
+| **Primary Brand** | \`${colorToken(state.primaryColor)}\` | Headers, primary typography anchors, trust badges, key brand accents |
+| **Secondary Surface** | \`${colorToken(state.secondarySurfaceColor)}\` | Alternating section backgrounds, subtle cards, callout panels |
+| **CTA Accent** | \`${colorToken(state.ctaAccentColor)}\` | High-contrast primary action buttons (Call Now, Request Quote, Book) |
+| **Page Background** | \`${colorToken(state.backgroundColor)}\` | Main canvas background (verify >= 4.5:1 WCAG AA text contrast) |
 
 ### Typography & Aesthetic Direction
 - **Heading Font**: \`${val(state.headingFont)}\`
@@ -622,7 +638,7 @@ Execute this specification strictly in three sequential phases. Do NOT skip comp
 
 ### Step 1: Foundation, Design Tokens & Privacy Shell
 - [ ] Initialize responsive layout architecture (**${architectureLabel}**) applying the **${visualStyle.label}** UI/UX directives.
-- [ ] Configure color tokens (\`${state.primaryColor.toUpperCase()}\`, \`${state.secondarySurfaceColor.toUpperCase()}\`, \`${state.ctaAccentColor.toUpperCase()}\`, \`${state.backgroundColor.toUpperCase()}\`) and typography (\`${val(state.headingFont)}\` / \`${val(state.bodyFont)}\`) obeying **${compliance.title}** font-hosting rules.
+- [ ] Configure color tokens (\`${colorToken(state.primaryColor)}\`, \`${colorToken(state.secondarySurfaceColor)}\`, \`${colorToken(state.ctaAccentColor)}\`, \`${colorToken(state.backgroundColor)}\`) and typography (\`${val(state.headingFont)}\` / \`${val(state.bodyFont)}\`) obeying **${compliance.title}** font-hosting rules.
 - [ ] Build the ${
     state.conversionAddOns.adCampaignZeroNavHeader
       ? '**Zero-Nav Ad-Campaign Header** (brand + Call/Quote CTA only, no nav links)'

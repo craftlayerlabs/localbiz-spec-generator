@@ -14,6 +14,12 @@ import {
   validateAndNormalizePhone,
   validateEmail,
 } from './validators';
+import { APP_VERSION } from '../version';
+import {
+  FIELD_LIMITS,
+  isSafeFontName,
+  sanitizeFieldWithWarnings,
+} from './textSanitizer';
 
 /**
  * Editable business-specification schema permitted for AI export & import.
@@ -397,7 +403,7 @@ export function buildAiFillPrompt(state: SpecFormState): string {
     ? '`trustSignals`, `ratingValue`, `reviewCount`, `reviewSource`, `reviewVerificationDate`'
     : '`streetAddress`, `postalCode`, `geoCoordinates`, `googleMapsEmbedUrl`, `trustSignals`, `ratingValue`, `reviewCount`, `reviewSource`, `reviewVerificationDate`';
 
-  return `You are extracting verified business details for **CraftLayer (LocalBiz Spec Generator v1.3.0)** so I can import the JSON directly into my website specification form.
+  return `You are extracting verified business details for **CraftLayer (LocalBiz Spec Generator v${APP_VERSION})** so I can import the JSON directly into my website specification form.
 
 ## Selected Preset Context
 - **Industry Category**: ${category?.label ?? state.industryCategory}
@@ -445,10 +451,16 @@ function normalizeCollectionItems<T extends { id: string; title: string; descrip
     return null;
   }
 
+  if (rawValue.length > FIELD_LIMITS.collectionItems) {
+    warnings.push(
+      `"${fieldName}" had ${rawValue.length} items; only the first ${FIELD_LIMITS.collectionItems} were imported.`
+    );
+  }
+
   const normalized: T[] = [];
   const usedIds = new Set<string>();
 
-  for (let i = 0; i < rawValue.length; i += 1) {
+  for (let i = 0; i < Math.min(rawValue.length, FIELD_LIMITS.collectionItems); i += 1) {
     const entry = rawValue[i];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       warnings.push(`Skipped invalid item at ${fieldName}[${i}]: expected an object.`);
@@ -462,7 +474,15 @@ function normalizeCollectionItems<T extends { id: string; title: string; descrip
       continue;
     }
 
-    const rawTitle = typeof record.title === 'string' ? record.title.trim() : '';
+    const rawTitle =
+      typeof record.title === 'string'
+        ? sanitizeFieldWithWarnings(
+            record.title,
+            `${fieldName}[${i}].title`,
+            FIELD_LIMITS.collectionTitle,
+            warnings
+          )
+        : '';
     if (!rawTitle || isAiPlaceholderText(rawTitle)) {
       warnings.push(
         `Skipped ${fieldName}[${i}]: missing or placeholder title.`
@@ -470,7 +490,15 @@ function normalizeCollectionItems<T extends { id: string; title: string; descrip
       continue;
     }
 
-    const rawDesc = typeof record.description === 'string' ? record.description.trim() : '';
+    const rawDesc =
+      typeof record.description === 'string'
+        ? sanitizeFieldWithWarnings(
+            record.description,
+            `${fieldName}[${i}].description`,
+            FIELD_LIMITS.collectionDescription,
+            warnings
+          )
+        : '';
     const cleanDesc = isAiPlaceholderText(rawDesc) ? '' : rawDesc;
 
     const rawId =
@@ -524,36 +552,41 @@ function normalizeCommaSeparatedField(
   fieldName: string,
   warnings: string[]
 ): string | null {
+  let candidates: string[];
+
   if (typeof rawValue === 'string') {
-    const trimmed = rawValue.trim();
-    if (!trimmed) return null;
-    const parts = trimmed
-      .split(',')
-      .map((p) => p.trim())
-      .filter((p) => p.length > 0 && !isAiPlaceholderText(p));
-    if (parts.length === 0) {
-      warnings.push(`Ignored placeholder value in "${fieldName}".`);
-      return null;
-    }
-    return parts.join(', ');
+    if (!rawValue.trim()) return null;
+    candidates = rawValue.split(',');
+  } else if (Array.isArray(rawValue)) {
+    candidates = rawValue.filter((item): item is string => typeof item === 'string');
+  } else {
+    warnings.push(`Skipped "${fieldName}": expected a string or array of strings.`);
+    return null;
   }
 
-  if (Array.isArray(rawValue)) {
-    const parts = rawValue
-      .filter((item): item is string => typeof item === 'string')
-      .map((p) => p.trim())
-      .filter((p) => p.length > 0 && !isAiPlaceholderText(p));
-    if (parts.length === 0) {
-      if (rawValue.length > 0) {
-        warnings.push(`Ignored invalid or placeholder values in "${fieldName}".`);
-      }
-      return null;
-    }
-    return parts.join(', ');
+  const nonEmpty = candidates.filter((c) => c.trim().length > 0);
+  if (nonEmpty.length > FIELD_LIMITS.listItems) {
+    warnings.push(
+      `"${fieldName}" had ${nonEmpty.length} entries; only the first ${FIELD_LIMITS.listItems} were imported.`
+    );
   }
 
-  warnings.push(`Skipped "${fieldName}": expected a string or array of strings.`);
-  return null;
+  // Cap BEFORE sanitizing so a huge array cannot generate hundreds of warnings.
+  const parts = nonEmpty
+    .slice(0, FIELD_LIMITS.listItems)
+    .map((p) => sanitizeFieldWithWarnings(p, fieldName, FIELD_LIMITS.listItem, warnings))
+    // commas inside an array item would break the comma-separated format
+    .map((p) => p.replace(/,/g, ' ').replace(/\s{2,}/g, ' ').trim())
+    .filter((p) => p.length > 0 && !isAiPlaceholderText(p));
+
+  if (parts.length === 0) {
+    if (candidates.length > 0) {
+      warnings.push(`Ignored invalid or placeholder values in "${fieldName}".`);
+    }
+    return null;
+  }
+
+  return parts.join(', ');
 }
 
 /**
@@ -796,7 +829,12 @@ export function parseAndValidateAiJson(
           warnings.push('Skipped "streetAddress": expected a string.');
           break;
         }
-        const trimmed = value.trim();
+        const trimmed = sanitizeFieldWithWarnings(
+          value,
+          'streetAddress',
+          FIELD_LIMITS.streetAddress,
+          warnings
+        );
         if (!trimmed) break;
         if (isAiPlaceholderText(trimmed) || isExampleStreetAddress(trimmed)) {
           warnings.push('Skipped placeholder/example street address.');
@@ -929,7 +967,7 @@ export function parseAndValidateAiJson(
         }
         const trimmed = value.trim();
         if (!trimmed) break;
-        if (!isValidHttpUrl(trimmed)) {
+        if (trimmed.length > FIELD_LIMITS.url || !isValidHttpUrl(trimmed)) {
           warnings.push(`Skipped invalid or placeholder URL in "${typedKey}".`);
           break;
         }
@@ -942,7 +980,12 @@ export function parseAndValidateAiJson(
           warnings.push('Skipped "reviewSource": expected a string.');
           break;
         }
-        const trimmed = value.trim();
+        const trimmed = sanitizeFieldWithWarnings(
+          value,
+          'reviewSource',
+          FIELD_LIMITS.reviewSource,
+          warnings
+        );
         if (!trimmed) break;
         if (isAiPlaceholderText(trimmed)) {
           warnings.push('Skipped placeholder value in "reviewSource".');
@@ -1060,7 +1103,27 @@ export function parseAndValidateAiJson(
           warnings.push(`Skipped "${typedKey}": expected a string.`);
           break;
         }
-        const trimmed = value.trim();
+        // Fonts are validated on the RAW value (before sanitizing), so a character the
+        // sanitizer would rewrite (e.g. a backtick) can never become an accepted one.
+        if ((typedKey === 'headingFont' || typedKey === 'bodyFont') && value.trim()) {
+          const rawFont = value.trim();
+          if (isAiPlaceholderText(rawFont)) {
+            warnings.push(`Skipped placeholder value in "${typedKey}".`);
+            break;
+          }
+          if (!isSafeFontName(rawFont)) {
+            warnings.push(
+              `Skipped "${typedKey}": font names may only contain letters, digits, spaces, dots, hyphens and underscores (max 60 characters).`
+            );
+            break;
+          }
+        }
+        const trimmed = sanitizeFieldWithWarnings(
+          value,
+          typedKey,
+          FIELD_LIMITS[typedKey as keyof typeof FIELD_LIMITS] as number,
+          warnings
+        );
         if (!trimmed) break;
         if (isAiPlaceholderText(trimmed)) {
           warnings.push(`Skipped placeholder value in "${typedKey}".`);

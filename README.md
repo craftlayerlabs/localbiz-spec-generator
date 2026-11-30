@@ -1,4 +1,4 @@
-# LocalBiz Spec.md Generator (CraftLayer v1.3.0)
+# LocalBiz Spec.md Generator (CraftLayer v1.3.1)
 
 A modular, client-side specification builder designed to streamline AI-assisted web development for local service businesses.
 
@@ -6,7 +6,7 @@ Instead of writing repetitive prompts or manually editing templates, this tool g
 
 ## Key Features
 
-- **AI Auto-Fill Prompt Exporter & Structured JSON Importer (v1.3.0):**
+- **AI Auto-Fill Prompt Exporter & Structured JSON Importer (v1.3.0+):**
   1. Select your **Industry Category** and **Business Type** preset first.
   2. Click **AI Fill Prompt** to preview and copy a tailored, anti-hallucination prompt (or download the blank `.json` template containing only editable business fields).
   3. Paste the prompt into ChatGPT, Gemini, or another AI assistant alongside the client's website URL or business notes.
@@ -45,3 +45,7 @@ npm test       # Run all unit tests (specGenerator + aiFillExchange)
 npm run lint   # Type-check with TypeScript (tsc --noEmit)
 npm run build  # Build production bundle into dist/
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs type-check, tests and build on every push to `main` and on pull requests. It uses `npm ci` when `package-lock.json` is committed (recommended) and falls back to `npm install` otherwise.
+
+The app version is read from `package.json` (see `src/version.ts`); bump it there and update the README title.
