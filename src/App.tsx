@@ -24,6 +24,7 @@ import {
   updateLocationModel,
 } from './utils/projectState';
 import { AiImportResult } from './utils/aiFillExchange';
+import { describeInvalidation, invalidateStaleVerification } from './utils/verificationRules';
 import { FormBuilder, ImportBannerSummary, SectionKey } from './components/FormBuilder';
 import { MarkdownPreview } from './components/MarkdownPreview';
 import { AiFillPromptModal } from './components/AiFillPromptModal';
@@ -194,17 +195,36 @@ export default function App() {
     );
   }, []);
 
+  // Set (idempotently) while a field change clears a stale confirmation; shown as a toast below.
+  const pendingInvalidationNoticeRef = useRef<string>('');
+
   const handleFieldChange = useCallback(
     <K extends keyof SpecFormState>(field: K, value: SpecFormState[K]) => {
       setFormState((prev) => {
         if (field === 'locationModel') {
           return updateLocationModel(prev, value as SpecFormState['locationModel']);
         }
-        return { ...prev, [field]: value };
+        // Central rule: editing data that a confirmation depends on clears that confirmation.
+        const { state, invalidated } = invalidateStaleVerification(prev, {
+          ...prev,
+          [field]: value,
+        });
+        if (invalidated.length > 0) {
+          pendingInvalidationNoticeRef.current = describeInvalidation(invalidated);
+        }
+        return state;
       });
     },
     []
   );
+
+  useEffect(() => {
+    if (pendingInvalidationNoticeRef.current) {
+      const notice = pendingInvalidationNoticeRef.current;
+      pendingInvalidationNoticeRef.current = '';
+      showToast(notice);
+    }
+  }, [formState, showToast]);
 
   // Operation A: Change Industry Preset (preserves client identity, clears previous-industry trust & review data)
   const handleSelectBusinessType = useCallback(

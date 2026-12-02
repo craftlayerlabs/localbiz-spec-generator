@@ -33,6 +33,8 @@ export const FIELD_LIMITS = {
   collectionDescription: 400,
   collectionItems: 30,
   url: 2048,
+  sourceWarnings: 10,
+  sourceWarningLength: 300,
 } as const;
 
 // C0/C1 control chars, zero-width space, line/paragraph separators, bidi override/embedding/isolate

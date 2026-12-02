@@ -1,4 +1,4 @@
-# LocalBiz Spec.md Generator (CraftLayer v1.3.1)
+# LocalBiz Spec.md Generator (CraftLayer v1.3.2)
 
 A modular, client-side specification builder designed to streamline AI-assisted web development for local service businesses.
 
@@ -12,6 +12,8 @@ Instead of writing repetitive prompts or manually editing templates, this tool g
   3. Paste the prompt into ChatGPT, Gemini, or another AI assistant alongside the client's website URL or business notes.
   4. Click **Import JSON**, paste the AI's JSON response (raw JSON or Markdown `` ```json `` block) or load a `.json` file, and click **Apply & Auto-Fill Form**.
   5. Review the post-import summary, warnings, and any fields requiring manual confirmation before exporting `spec.md`.
+
+  The AI prompt/template always reflects your **current** form values (services, custom sections, colors, fonts, niche, vibe); industry-preset defaults are used only for fields that are empty. Auto-fill covers the **supported business and specification fields** only: project, compliance, architecture, security settings, `schemaType` and `reviewVerificationDate` stay under your control. If the AI cannot open a source, it reports that in the `sourceWarnings` array, which is shown as import warnings and never written into the form. Imported `services` / `customSections` replace the whole list and the import warnings tell you exactly what was replaced.
 - **Two-Step Categorized Industry Presets (5 Categories / 21 Business Types):** Organized across *Home & Trade Services*, *Health, Wellness & Beauty*, *Automotive & Tech Repair*, *Professional & Legal*, and *Food, Fitness & Lifestyle* — auto-populating default services, valid Schema.org `@type`, structured opening hours, and brand palettes without fabricating client credentials or review scores.
 - **Safe Preset Switching vs. Protected New Project Reset:** Changing an industry preset preserves entered client identity fields while replacing industry defaults and clearing prior-industry trust/review fields. Starting a **New Project** warns when unsaved client data is present, requires explicit confirmation, and resets every verification flag (`publicAddressConfirmed`, `trustSignalsVerified`, `reviewsVerified`) to `false`.
 - **Validated JSON-LD Serialization:** Pure, testable JSON-LD generation serialized via `JSON.stringify` with zero comments inside fenced JSON blocks, discrete Schema.org `PostalAddress` fields (`streetAddress`, `addressLocality`, `addressRegion`, `postalCode`, `addressCountry`), multi-day & multi-interval opening hours parsing (excluding `"Closed"` days and flagging malformed hours), numeric `latitude`/`longitude` validation, strict SAB privacy enforcement, explicit public-address confirmation defaulting to `false`, and default omission of `Review` and `AggregateRating`.
@@ -24,9 +26,11 @@ Instead of writing repetitive prompts or manually editing templates, this tool g
 
 External AI assistants can miss context, misread web pages, or return incomplete data. CraftLayer's JSON importer enforces allowlist filtering, prototype-pollution protection, placeholder rejection, and SAB address privacy — and **never** allows imported JSON to mark fields as verified. Always review and manually confirm:
 
-- **Public Street Address, Postal Code & Geo Coordinates** (`publicAddressConfirmed` in Section 01 — strictly blocked in SAB mode).
+- **Public Street Address, Postal Code & Geo Coordinates** (`publicAddressConfirmed` in Section 01 — strictly blocked in SAB mode). Street address, postal code and coordinates are all withheld from JSON-LD and from the spec until confirmed.
 - **Trust Signals, Licenses, Insurance & Warranties** (`trustSignalsVerified` in Section 01).
-- **Customer Review Source, Verification Date, Rating Value & Review Count** (`reviewsVerified` in Section 06).
+- **Customer Review Source, Verification Date, Rating Value & Review Count** (`reviewsVerified` in Section 06). The verification date is entered by you, never by the AI.
+
+**Confirmations never go stale silently:** if any data a confirmation depends on changes - by manual edit or AI import (address/location fields incl. postal code and map URL; trust signals; review method, URLs, source, date, rating, count) - that confirmation is cleared and must be re-confirmed. The rules live in `src/utils/verificationRules.ts`.
 - **Jurisdiction Privacy & Legal Disclosures** (Section 02 — technical guardrails requiring qualified legal counsel review).
 - **LIVE Form Endpoint Environment Key** (Section 07 — configure `VITE_WEB3FORMS_ACCESS_KEY` or `VITE_FORMSPREE_ID` in deployment env vars).
 

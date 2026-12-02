@@ -302,13 +302,24 @@ export function buildLocalBusinessJsonLd(state: SpecFormState): JsonLdBuildResul
       );
     }
 
+    // Policy: street address, postal code and coordinates are all gated by the SAME
+    // public-address confirmation (precise postal codes - e.g. UK/EU - can identify a few homes).
+    // City / region / country stay ungated.
+    const canPublishPostalCode = state.publicAddressConfirmed && postalCode.length > 0;
+
+    if (postalCode.length > 0 && !state.publicAddressConfirmed) {
+      warnings.push(
+        'Postal code was omitted from JSON-LD because public address disclosure is not confirmed in Section 01.'
+      );
+    }
+
     const postalAddress: Record<string, string> = {
       '@type': 'PostalAddress',
     };
     if (canPublishStreet) postalAddress.streetAddress = streetAddress;
     if (addressLocality) postalAddress.addressLocality = addressLocality;
     if (addressRegion) postalAddress.addressRegion = addressRegion;
-    if (postalCode) postalAddress.postalCode = postalCode;
+    if (canPublishPostalCode) postalAddress.postalCode = postalCode;
     if (addressCountry) postalAddress.addressCountry = addressCountry;
 
     if (Object.keys(postalAddress).length > 1) {

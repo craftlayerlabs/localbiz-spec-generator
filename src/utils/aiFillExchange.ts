@@ -20,6 +20,7 @@ import {
   isSafeFontName,
   sanitizeFieldWithWarnings,
 } from './textSanitizer';
+import { invalidateStaleVerification } from './verificationRules';
 
 /**
  * Editable business-specification schema permitted for AI export & import.
@@ -29,7 +30,6 @@ import {
 export interface AiImportTemplate {
   businessName: string;
   industryNiche: string;
-  schemaType: string;
   languageLocale: string;
   phone: string;
   email: string;
@@ -58,11 +58,15 @@ export interface AiImportTemplate {
   reviewWidgetUrl: string;
   reviewFallbackUrl: string;
   reviewSource: string;
-  reviewVerificationDate: string;
   ratingValue: string;
   reviewCount: string;
   pageTitle: string;
   metaDescription: string;
+  /**
+   * Exchange metadata ONLY: short notes from the AI (e.g. "website could not be opened").
+   * Shown as import warnings, never mapped to any form field.
+   */
+  sourceWarnings: string[];
 }
 
 export interface AiImportResult {
@@ -79,7 +83,6 @@ export interface AiImportResult {
 const ALLOWED_IMPORT_KEYS = new Set<keyof AiImportTemplate>([
   'businessName',
   'industryNiche',
-  'schemaType',
   'languageLocale',
   'phone',
   'email',
@@ -108,7 +111,6 @@ const ALLOWED_IMPORT_KEYS = new Set<keyof AiImportTemplate>([
   'reviewWidgetUrl',
   'reviewFallbackUrl',
   'reviewSource',
-  'reviewVerificationDate',
   'ratingValue',
   'reviewCount',
   'pageTitle',
@@ -128,6 +130,9 @@ const VERIFICATION_FLAG_KEYS = new Set([
  * App/config/privacy keys that external AI JSON must never modify.
  */
 const PROTECTED_APP_KEYS = new Set([
+  // Human-controlled: derived from the selected preset / entered by the person who verified reviews.
+  'schemaType',
+  'reviewVerificationDate',
   'industryCategory',
   'businessTypeId',
   'projectMode',
@@ -159,7 +164,6 @@ const SAB_RESTRICTED_KEYS = new Set([
 ]);
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
-const SCHEMA_TYPE_REGEX = /^[A-Z][A-Za-z0-9]{1,63}$/;
 const LOCALE_REGEX = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -237,18 +241,6 @@ function isValidHttpUrl(raw: string): boolean {
   }
 }
 
-function isValidIsoDate(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (!ISO_DATE_REGEX.test(trimmed)) return false;
-  const [y, m, d] = trimmed.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return (
-    date.getUTCFullYear() === y &&
-    date.getUTCMonth() === m - 1 &&
-    date.getUTCDate() === d
-  );
-}
-
 /**
  * Strips a single surrounding Markdown code fence (```json ... ``` or ``` ... ```).
  * Does not attempt to repair malformed JSON.
@@ -280,8 +272,13 @@ export function buildAiImportTemplate(state: SpecFormState): AiImportTemplate {
   const preset = INDUSTRY_PRESETS.find((p) => p.id === state.businessTypeId);
   const isSAB = state.locationModel === 'sab';
 
+  // The template must mirror what the person is currently editing. Preset values are only a
+  // fallback for fields that are genuinely empty (never an override of the user's edits).
+  const currentOrPreset = (current: string, presetValue: string | undefined): string =>
+    current.trim().length > 0 ? current : (presetValue ?? current);
+
   const services: ServiceItem[] = (
-    preset ? preset.services : state.services
+    state.services.length > 0 ? state.services : (preset?.services ?? [])
   ).map((svc, idx) => ({
     id: `svc-${idx + 1}`,
     title: svc.title,
@@ -289,7 +286,7 @@ export function buildAiImportTemplate(state: SpecFormState): AiImportTemplate {
   }));
 
   const customSections: CustomSectionItem[] = (
-    preset ? preset.customSections : state.customSections
+    state.customSections.length > 0 ? state.customSections : (preset?.customSections ?? [])
   ).map((sec, idx) => ({
     id: `custom-${idx + 1}`,
     title: sec.title,
@@ -298,8 +295,7 @@ export function buildAiImportTemplate(state: SpecFormState): AiImportTemplate {
 
   const baseTemplate: AiImportTemplate = {
     businessName: '',
-    industryNiche: preset?.industryNiche ?? state.industryNiche,
-    schemaType: preset?.schemaType ?? state.schemaType,
+    industryNiche: currentOrPreset(state.industryNiche, preset?.industryNiche),
     languageLocale: state.languageLocale || 'en-US',
     phone: '',
     email: '',
@@ -310,13 +306,16 @@ export function buildAiImportTemplate(state: SpecFormState): AiImportTemplate {
     addressRegion: '',
     addressCountry: '',
     trustSignals: '',
-    primaryColor: preset?.primaryColor ?? state.primaryColor,
-    secondarySurfaceColor: preset?.secondarySurfaceColor ?? state.secondarySurfaceColor,
-    ctaAccentColor: preset?.ctaAccentColor ?? state.ctaAccentColor,
-    backgroundColor: preset?.backgroundColor ?? state.backgroundColor,
-    headingFont: preset?.headingFont ?? state.headingFont,
-    bodyFont: preset?.bodyFont ?? state.bodyFont,
-    visualVibe: preset?.visualVibe ?? state.visualVibe,
+    primaryColor: currentOrPreset(state.primaryColor, preset?.primaryColor),
+    secondarySurfaceColor: currentOrPreset(
+      state.secondarySurfaceColor,
+      preset?.secondarySurfaceColor
+    ),
+    ctaAccentColor: currentOrPreset(state.ctaAccentColor, preset?.ctaAccentColor),
+    backgroundColor: currentOrPreset(state.backgroundColor, preset?.backgroundColor),
+    headingFont: currentOrPreset(state.headingFont, preset?.headingFont),
+    bodyFont: currentOrPreset(state.bodyFont, preset?.bodyFont),
+    visualVibe: currentOrPreset(state.visualVibe, preset?.visualVibe),
     competitorNotes: '',
     services,
     customSections,
@@ -324,18 +323,17 @@ export function buildAiImportTemplate(state: SpecFormState): AiImportTemplate {
     reviewWidgetUrl: '',
     reviewFallbackUrl: '',
     reviewSource: '',
-    reviewVerificationDate: '',
     ratingValue: '',
     reviewCount: '',
     pageTitle: '',
     metaDescription: '',
+    sourceWarnings: [],
   };
 
   if (!isSAB) {
     return {
       businessName: baseTemplate.businessName,
       industryNiche: baseTemplate.industryNiche,
-      schemaType: baseTemplate.schemaType,
       languageLocale: baseTemplate.languageLocale,
       phone: baseTemplate.phone,
       email: baseTemplate.email,
@@ -364,11 +362,11 @@ export function buildAiImportTemplate(state: SpecFormState): AiImportTemplate {
       reviewWidgetUrl: baseTemplate.reviewWidgetUrl,
       reviewFallbackUrl: baseTemplate.reviewFallbackUrl,
       reviewSource: baseTemplate.reviewSource,
-      reviewVerificationDate: baseTemplate.reviewVerificationDate,
       ratingValue: baseTemplate.ratingValue,
       reviewCount: baseTemplate.reviewCount,
       pageTitle: baseTemplate.pageTitle,
       metaDescription: baseTemplate.metaDescription,
+      sourceWarnings: baseTemplate.sourceWarnings,
     };
   }
 
@@ -400,24 +398,24 @@ export function buildAiFillPrompt(state: SpecFormState): string {
   const presetServiceTitles = template.services.map((s) => s.title).join(', ');
 
   const humanConfirmationFields = isSAB
-    ? '`trustSignals`, `ratingValue`, `reviewCount`, `reviewSource`, `reviewVerificationDate`'
-    : '`streetAddress`, `postalCode`, `geoCoordinates`, `googleMapsEmbedUrl`, `trustSignals`, `ratingValue`, `reviewCount`, `reviewSource`, `reviewVerificationDate`';
+    ? '`trustSignals`, `ratingValue`, `reviewCount`, `reviewSource`'
+    : '`streetAddress`, `postalCode`, `geoCoordinates`, `googleMapsEmbedUrl`, `trustSignals`, `ratingValue`, `reviewCount`, `reviewSource`';
 
   return `You are extracting verified business details for **CraftLayer (LocalBiz Spec Generator v${APP_VERSION})** so I can import the JSON directly into my website specification form.
 
 ## Selected Preset Context
 - **Industry Category**: ${category?.label ?? state.industryCategory}
 - **Business Type**: ${preset?.label ?? state.businessTypeId}
-- **Schema.org \`@type\`**: ${template.schemaType}
+- **Schema.org \`@type\`** (fixed by the preset; do NOT include \`schemaType\` in your JSON): ${state.schemaType || preset?.schemaType || 'LocalBusiness'}
 - **Project Mode**: ${projectModeDescription}
 - **Operating Location Model**: ${locationModelDescription}
 - **Suggested Preset Services**: ${presetServiceTitles || 'None'}
 
 ## Strict Anti-Hallucination & Data Integrity Rules
 1. Use ONLY information explicitly provided in my notes, documents, or accessible official business sources (website, Google Business Profile, official directory listing).
-2. If you cannot access a URL I provide, explicitly state that the URL could not be retrieved instead of guessing or inventing details.
+2. If you cannot access a URL I provide, do NOT guess or invent details. Instead add one short note to the \`sourceWarnings\` array in the JSON (for example \`"Website URL could not be retrieved"\`).
 3. NEVER invent business facts. NEVER fabricate phone numbers, email addresses, licenses, certifications, years in business, guarantees, coordinates, ratings, review counts, addresses, or opening hours.
-4. Leave any unknown or unverified field as an empty string \`""\` (or keep the preset default for \`services\`, colors, and fonts if the client has no brand overrides).
+4. Leave any unknown or unverified field as an empty string \`""\`. For \`services\`, \`customSections\`, colors, fonts, and \`visualVibe\`, keep the values already shown in the template unless my notes clearly provide different ones.
 5. NEVER use placeholder strings such as \`"TBD"\`, \`"PENDING"\`, \`"N/A"\`, \`".example"\` domains, fake phone numbers (e.g. \`123-456-7890\`), or example addresses (e.g. \`"123 Main Street"\`).
 6. Distinguish verified facts from missing or uncertain details; omit uncertain claims rather than guessing.
 7. NEVER claim that a license, credential, address, review, or rating is verified unless the supplied evidence directly supports it.
@@ -425,7 +423,7 @@ export function buildAiFillPrompt(state: SpecFormState): string {
 9. Separate normal structured business hours in \`openingHours\` (Schema.org format like \`"Mo-Fr 08:00-17:00, Sa 09:00-13:00"\` or \`"Mo,We,Fr 09:00-17:00"\`) from after-hours/emergency prose in \`emergencyAvailability\`.
 10. Use discrete structured address fields (\`addressLocality\`, \`addressRegion\`, \`addressCountry\`${isSAB ? '' : ', `streetAddress`, `postalCode`'}) — NEVER combine city, state, and country into one field.${isSAB ? ' Because this is a Service-Area Business (SAB), do NOT include any private/residential street address, postal code, map pin, or geo coordinates.' : ''}
 11. Fields requiring explicit human confirmation after import: ${humanConfirmationFields}.
-12. Preserve the exact JSON structure and field names below. Return **one single valid JSON object inside a \`\`\`json code block** with no explanatory text outside the code block.
+12. Preserve the exact JSON structure and field names below. Do NOT add \`schemaType\` or \`reviewVerificationDate\` (the person controls them). Return **one single valid JSON object inside a \`\`\`json code block** with no explanatory text outside the code block; put any notes about missing, inaccessible, or uncertain sources ONLY in the \`sourceWarnings\` array (never in other fields).
 
 ## Target JSON Template (Fill With Supplied Business Facts Only)
 \`\`\`json
@@ -590,6 +588,31 @@ function normalizeCommaSeparatedField(
 }
 
 /**
+ * Builds an explicit warning when an imported list REPLACES a non-empty current list
+ * (services / custom sections are replaced as a whole, never merged).
+ */
+function buildCollectionReplacementWarning(
+  fieldName: string,
+  current: { title: string }[],
+  imported: { title: string }[]
+): string | null {
+  if (current.length === 0) return null;
+
+  const importedTitles = new Set(imported.map((item) => item.title.trim().toLowerCase()));
+  const dropped = current
+    .map((item) => item.title.trim())
+    .filter((title) => title.length > 0 && !importedTitles.has(title.toLowerCase()));
+
+  let message = `"${fieldName}" was replaced as a whole: ${current.length} current item(s) → ${imported.length} imported item(s).`;
+  if (dropped.length > 0) {
+    const shown = dropped.slice(0, 5).join(', ');
+    const more = dropped.length > 5 ? `, +${dropped.length - 5} more` : '';
+    message += ` Not in the imported list: ${shown}${more}.`;
+  }
+  return message;
+}
+
+/**
  * Safely parses, allowlist-filters, validates, and merges external AI-generated JSON
  * onto `currentState` without mutating `currentState`.
  *
@@ -648,9 +671,6 @@ export function parseAndValidateAiJson(
   };
 
   let importedFieldsCount = 0;
-  let importedAddressOrGeo = false;
-  let importedTrustSignals = false;
-  let importedReviewMetadata = false;
 
   const setStringField = <K extends keyof SpecFormState>(
     key: K,
@@ -701,6 +721,30 @@ export function parseAndValidateAiJson(
       continue;
     }
 
+    // 3b. Exchange metadata: AI notes about its sources. Surfaced as warnings ONLY,
+    // never mapped to a form field and never counted as an imported field.
+    if (key === 'sourceWarnings') {
+      if (Array.isArray(value)) {
+        const notes = value
+          .filter((note): note is string => typeof note === 'string')
+          .slice(0, FIELD_LIMITS.sourceWarnings);
+        for (const note of notes) {
+          const clean = sanitizeFieldWithWarnings(
+            note,
+            'sourceWarnings',
+            FIELD_LIMITS.sourceWarningLength,
+            warnings
+          );
+          if (clean && !isAiPlaceholderText(clean)) {
+            warnings.push(`AI source note: ${clean}`);
+          }
+        }
+      } else if (value !== null && value !== undefined && value !== '') {
+        warnings.push('Skipped "sourceWarnings": expected an array of short text notes.');
+      }
+      continue;
+    }
+
     // 4. Unknown keys
     if (!ALLOWED_IMPORT_KEYS.has(key as keyof AiImportTemplate)) {
       warnings.push(`Ignored unknown field "${key}".`);
@@ -735,6 +779,12 @@ export function parseAndValidateAiJson(
           warnings
         );
         if (normalized && !areCollectionsEqual(nextState.services, normalized)) {
+          const replacement = buildCollectionReplacementWarning(
+            'services',
+            nextState.services,
+            normalized
+          );
+          if (replacement) warnings.push(replacement);
           nextState.services = normalized;
           importedFieldsCount += 1;
         }
@@ -749,6 +799,12 @@ export function parseAndValidateAiJson(
           warnings
         );
         if (normalized && !areCollectionsEqual(nextState.customSections, normalized)) {
+          const replacement = buildCollectionReplacementWarning(
+            'customSections',
+            nextState.customSections,
+            normalized
+          );
+          if (replacement) warnings.push(replacement);
           nextState.customSections = normalized;
           importedFieldsCount += 1;
         }
@@ -819,7 +875,6 @@ export function parseAndValidateAiJson(
         if (nextState.geoCoordinates !== normalizedGeo) {
           nextState.geoCoordinates = normalizedGeo;
           importedFieldsCount += 1;
-          importedAddressOrGeo = true;
         }
         break;
       }
@@ -843,7 +898,6 @@ export function parseAndValidateAiJson(
         if (nextState.streetAddress !== trimmed) {
           nextState.streetAddress = trimmed;
           importedFieldsCount += 1;
-          importedAddressOrGeo = true;
         }
         break;
       }
@@ -895,24 +949,8 @@ export function parseAndValidateAiJson(
           if (nextState.trustSignals !== normalized) {
             nextState.trustSignals = normalized;
             importedFieldsCount += 1;
-            importedTrustSignals = true;
           }
         }
-        break;
-      }
-
-      case 'schemaType': {
-        if (typeof value !== 'string') {
-          warnings.push('Skipped "schemaType": expected a string.');
-          break;
-        }
-        const trimmed = value.trim();
-        if (!trimmed) break;
-        if (isAiPlaceholderText(trimmed) || !SCHEMA_TYPE_REGEX.test(trimmed)) {
-          warnings.push(`Skipped invalid Schema.org @type "${trimmed}".`);
-          break;
-        }
-        setStringField('schemaType', trimmed);
         break;
       }
 
@@ -998,28 +1036,6 @@ export function parseAndValidateAiJson(
         if (nextState.reviewSource !== trimmed) {
           nextState.reviewSource = trimmed;
           importedFieldsCount += 1;
-          importedReviewMetadata = true;
-        }
-        break;
-      }
-
-      case 'reviewVerificationDate': {
-        if (typeof value !== 'string') {
-          warnings.push('Skipped "reviewVerificationDate": expected a YYYY-MM-DD date string.');
-          break;
-        }
-        const trimmed = value.trim();
-        if (!trimmed) break;
-        if (!isValidIsoDate(trimmed)) {
-          warnings.push(
-            `Skipped invalid "reviewVerificationDate" ("${trimmed}"): use YYYY-MM-DD format.`
-          );
-          break;
-        }
-        if (nextState.reviewVerificationDate !== trimmed) {
-          nextState.reviewVerificationDate = trimmed;
-          importedFieldsCount += 1;
-          importedReviewMetadata = true;
         }
         break;
       }
@@ -1051,7 +1067,6 @@ export function parseAndValidateAiJson(
         if (nextState.ratingValue !== cleanRating) {
           nextState.ratingValue = cleanRating;
           importedFieldsCount += 1;
-          importedReviewMetadata = true;
         }
         break;
       }
@@ -1081,7 +1096,6 @@ export function parseAndValidateAiJson(
         if (nextState.reviewCount !== rawStr) {
           nextState.reviewCount = rawStr;
           importedFieldsCount += 1;
-          importedReviewMetadata = true;
         }
         break;
       }
@@ -1135,25 +1149,30 @@ export function parseAndValidateAiJson(
     }
   }
 
-  // Enforce verification invariants strictly after merge
+  // Enforce verification invariants strictly after merge.
+  // Central rule (shared with manual edits): if ANY data a confirmation depends on changed,
+  // that confirmation is cleared - not only street address / coordinates.
+  const verification = invalidateStaleVerification(currentState, nextState);
+  const finalState: SpecFormState = verification.state;
+
   if (isSAB) {
-    nextState.publicAddressConfirmed = false;
-  } else if (importedAddressOrGeo) {
-    nextState.publicAddressConfirmed = false;
+    finalState.publicAddressConfirmed = false;
+  } else if (verification.changed.publicAddressConfirmed) {
+    finalState.publicAddressConfirmed = false;
     warnings.push(
-      'Imported street address / coordinates require explicit public disclosure confirmation in Section 01.'
+      'Imported address / location details (street, postal code, coordinates, map URL, city/region/country) require explicit public disclosure confirmation in Section 01.'
     );
   }
 
-  if (importedTrustSignals) {
-    nextState.trustSignalsVerified = false;
+  if (verification.changed.trustSignalsVerified) {
+    finalState.trustSignalsVerified = false;
     warnings.push(
       'Imported trust signals / credentials remain unverified until confirmed with client documentation in Section 01.'
     );
   }
 
-  if (importedReviewMetadata) {
-    nextState.reviewsVerified = false;
+  if (verification.changed.reviewsVerified) {
+    finalState.reviewsVerified = false;
     warnings.push(
       'Imported review / rating fields remain unverified until confirmed against an official source in Section 06.'
     );
@@ -1171,7 +1190,7 @@ export function parseAndValidateAiJson(
 
   return {
     ok: true,
-    nextState,
+    nextState: finalState,
     importedFieldsCount,
     warnings,
   };

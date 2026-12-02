@@ -247,7 +247,7 @@ export function generateSpecMarkdown(state: SpecFormState): string {
     );
   } else if (!state.publicAddressConfirmed) {
     jsonLdNotesLines.push(
-      '- **Public Address Confirmation Pending**: Street address and geo coordinates are omitted until public disclosure is explicitly confirmed in Section 01.'
+      '- **Public Address Confirmation Pending**: Street address, postal code, and geo coordinates are omitted until public disclosure is explicitly confirmed in Section 01.'
     );
   }
   jsonLdNotesLines.push(
@@ -310,7 +310,11 @@ export function generateSpecMarkdown(state: SpecFormState): string {
     `- **City / Locality**: ${val(state.addressLocality, 'Not provided')}`,
     `- **State / Province / Region**: ${val(state.addressRegion, 'Not provided')}`,
     ...(!isSAB
-      ? [`- **Postal / ZIP Code**: ${val(state.postalCode, 'Not provided')}`]
+      ? [
+          state.publicAddressConfirmed
+            ? `- **Postal / ZIP Code**: ${val(state.postalCode, 'Not provided')}`
+            : `- **Postal / ZIP Code**: \`PENDING_PUBLICATION_CONFIRMATION\` *(withheld together with the street address until public disclosure is confirmed)*`,
+        ]
       : []),
     `- **Country**: ${val(state.addressCountry, 'Not provided')}`,
   ].join('\n');
@@ -321,7 +325,7 @@ export function generateSpecMarkdown(state: SpecFormState): string {
 - **Geo Coordinates**: \`NOT_PUBLIC\`
 ${structuredAddressLines}`;
   } else if (!state.publicAddressConfirmed) {
-    addressMarkdownLines = `- **Public Street Address**: \`PENDING_PUBLICATION_CONFIRMATION\` *(Public address disclosure is NOT confirmed — do not publish street address, geo coordinates, or map pin until explicitly confirmed)*
+    addressMarkdownLines = `- **Public Street Address**: \`PENDING_PUBLICATION_CONFIRMATION\` *(Public address disclosure is NOT confirmed — do not publish street address, postal code, geo coordinates, or map pin until explicitly confirmed)*
 - **Geo Coordinates (Lat, Lng)**: \`OMITTED_UNTIL_CONFIRMED\`
 ${structuredAddressLines}`;
   } else {

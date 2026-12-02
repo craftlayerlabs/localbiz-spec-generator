@@ -74,9 +74,20 @@ export function updateLocationModel(
   };
 }
 
+const serviceSignature = (items: { title: string; description: string }[]): string =>
+  items.map((item) => `${item.title.trim()}\u0000${item.description.trim()}`).join('\u0001');
+
+const recordSignature = (record: Record<string, unknown>): string =>
+  JSON.stringify(Object.keys(record).sort().map((key) => [key, record[key]]));
+
 /**
- * Detects whether the user has entered any client-specific data that would be lost
- * on a New Project reset.
+ * Detects whether the project holds meaningful user-created work that a New Project reset
+ * or an AI import could overwrite:
+ *  1. client identity / location / review / trust data, OR confirmed verification flags, OR
+ *  2. any customization compared with the untouched defaults of the SAME industry preset
+ *     (services, custom sections, hours, colors/fonts, vibe, SEO text, sections, add-ons,
+ *     architecture, review method, ...).
+ * A freshly created or freshly preset-switched project returns false.
  */
 export function hasUnsavedClientData(state: SpecFormState): boolean {
   const clientFields = [
@@ -104,12 +115,70 @@ export function hasUnsavedClientData(state: SpecFormState): boolean {
     state.competitorNotes,
   ];
 
-  return (
+  if (
     clientFields.some((v) => typeof v === 'string' && v.trim().length > 0) ||
     state.publicAddressConfirmed ||
     state.trustSignalsVerified ||
     state.reviewsVerified
+  ) {
+    return true;
+  }
+
+  return hasCustomizedProjectData(state);
+}
+
+const CUSTOMIZABLE_TEXT_FIELDS: (keyof SpecFormState)[] = [
+  'industryNiche',
+  'openingHours',
+  'emergencyAvailability',
+  'primaryColor',
+  'secondarySurfaceColor',
+  'ctaAccentColor',
+  'backgroundColor',
+  'headingFont',
+  'bodyFont',
+  'visualVibe',
+  'visualDesignStyle',
+  'pageTitle',
+  'metaDescription',
+  'pageArchitecture',
+  'reviewMethod',
+  'languageLocale',
+];
+
+function differsFromBaseline(state: SpecFormState, baseline: SpecFormState): boolean {
+  const textChanged = CUSTOMIZABLE_TEXT_FIELDS.some((key) => {
+    const current = state[key];
+    const original = baseline[key];
+    return typeof current === 'string' && typeof original === 'string'
+      ? current.trim() !== original.trim()
+      : current !== original;
+  });
+
+  return (
+    textChanged ||
+    serviceSignature(state.services) !== serviceSignature(baseline.services) ||
+    serviceSignature(state.customSections) !== serviceSignature(baseline.customSections) ||
+    recordSignature(state.standardSections as unknown as Record<string, unknown>) !==
+      recordSignature(baseline.standardSections as unknown as Record<string, unknown>) ||
+    recordSignature(state.conversionAddOns as unknown as Record<string, unknown>) !==
+      recordSignature(baseline.conversionAddOns as unknown as Record<string, unknown>)
   );
+}
+
+/**
+ * True when editable design / content / structure fields differ from every known untouched
+ * starting point of the selected industry: the preset defaults (new project / preset switch)
+ * and the app's own initial state (first launch).
+ */
+export function hasCustomizedProjectData(state: SpecFormState): boolean {
+  const pristineBaselines: SpecFormState[] = [
+    createNewProjectState(state.industryCategory, state.businessTypeId),
+  ];
+  if (INITIAL_FORM_STATE.businessTypeId === state.businessTypeId) {
+    pristineBaselines.push(INITIAL_FORM_STATE);
+  }
+  return pristineBaselines.every((baseline) => differsFromBaseline(state, baseline));
 }
 
 /**
