@@ -2,6 +2,7 @@ import {
   ConversionAddOnDefinition,
   ConversionAddOnsState,
   Jurisdiction,
+  TemplateThemeId,
   VisualDesignStyleDefinition,
   VisualDesignStyleId,
 } from '../types/spec';
@@ -20,6 +21,8 @@ export const VISUAL_DESIGN_STYLES: VisualDesignStyleDefinition[] = [
     id: 'standard-local',
     label: 'Standard Local Conversion',
     shortDescription: 'Clean, high-trust traditional local layout focused on tap-to-call speed and clarity.',
+    templateThemeId: 'industrial-trust',
+    status: 'active',
     suggestedPalette: {
       primaryColor: '#0F3D5E',
       secondarySurfaceColor: '#F1F5F9',
@@ -38,6 +41,8 @@ export const VISUAL_DESIGN_STYLES: VisualDesignStyleDefinition[] = [
     id: 'modern-saas',
     label: 'Modern SaaS-Inspired (Calendly Style)',
     shortDescription: 'Generous whitespace, crisp rounded-2xl cards, interactive hero estimator card, 60-30-10 color rule.',
+    templateThemeId: 'modern-minimal',
+    status: 'active',
     suggestedPalette: {
       primaryColor: '#0B3558',
       secondarySurfaceColor: '#F8FAFC',
@@ -57,6 +62,8 @@ export const VISUAL_DESIGN_STYLES: VisualDesignStyleDefinition[] = [
     id: 'boutique-wellness',
     label: 'Boutique Wellness & Warm Hospitality (Tend Style)',
     shortDescription: 'Warm cream #FAF8F5 background, deep forest green #1B3B36, rounded-full pill buttons, calming editorial serif headings.',
+    templateThemeId: 'warm-local',
+    status: 'active',
     suggestedPalette: {
       primaryColor: '#1B3B36',
       secondarySurfaceColor: '#F2EDE4',
@@ -76,6 +83,8 @@ export const VISUAL_DESIGN_STYLES: VisualDesignStyleDefinition[] = [
     id: 'heritage-editorial',
     label: 'Heritage Craft & Bold Editorial (Beardbrand Style)',
     shortDescription: 'High-contrast charcoal #121212 & stark white, bold uppercase display typography, warm amber accents, 2-step guided service selector.',
+    templateThemeId: 'signature-atelier',
+    status: 'active',
     suggestedPalette: {
       primaryColor: '#121212',
       secondarySurfaceColor: '#1C1C1E',
@@ -95,6 +104,8 @@ export const VISUAL_DESIGN_STYLES: VisualDesignStyleDefinition[] = [
     id: 'neo-brutalist',
     label: 'Crisp Neo-Brutalist Shopfront (Gumroad Style)',
     shortDescription: '2px solid dark borders, hard offset shadows shadow-[4px_4px_0px_#0F172A], productized service cards with clear price tags.',
+    templateThemeId: null,
+    status: 'coming-soon',
     suggestedPalette: {
       primaryColor: '#0F172A',
       secondarySurfaceColor: '#FEF9C3',
@@ -192,3 +203,14 @@ export const CONVERSION_ADDONS: ConversionAddOnDefinition[] = [
     ],
   },
 ];
+
+/**
+ * Visual style -> Mother Template theme pack (palette- and name-based; confirm visually).
+ * `clean-clinical` has no generator style yet: it is reserved for the health presets (coming-soon).
+ * `neo-brutalist` has no template equivalent: it stays coming-soon and exports fall back to industrial-trust with a warning.
+ */
+export function getTemplateThemeId(styleId: VisualDesignStyleId): { themeId: TemplateThemeId; exact: boolean } {
+  const style = VISUAL_DESIGN_STYLES.find((candidate) => candidate.id === styleId);
+  if (style && style.templateThemeId) return { themeId: style.templateThemeId, exact: true };
+  return { themeId: 'industrial-trust', exact: false };
+}

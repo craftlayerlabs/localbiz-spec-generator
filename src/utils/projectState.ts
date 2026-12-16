@@ -3,12 +3,16 @@ import {
   INDUSTRY_PRESETS,
   INITIAL_FORM_STATE,
 } from '../data/presets';
+import { PAGE_IDS, createDefaultPagesItems } from '../data/motherTemplate';
 import { DEFAULT_CONVERSION_ADDONS } from '../data/visualThemes';
 import {
   IndustryCategoryId,
   IndustryPreset,
   LocationModel,
+  PageRegistryItem,
+  ServiceAreaItem,
   SpecFormState,
+  TeamMemberItem,
 } from '../types/spec';
 
 export interface PresetSwitchResult {
@@ -89,6 +93,118 @@ const recordSignature = (record: Record<string, unknown>): string =>
  *     architecture, review method, ...).
  * A freshly created or freshly preset-switched project returns false.
  */
+function sortKeysDeep(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeysDeep);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, child]) => [key, sortKeysDeep(child)]),
+    );
+  }
+  return value;
+}
+
+/** Order-independent (for object keys) signature used to compare structured values with the baseline. */
+function stableSignature(value: unknown): string {
+  return JSON.stringify(sortKeysDeep(value));
+}
+
+function isNonEmptyString(value: unknown): boolean {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/**
+ * Splits the legacy free-text service area field into structured items.
+ * Separators: new line, semicolon, comma. A bare two-letter state/region code ("TX" or "tx") is joined to the previous
+ * name ("Austin, TX"). Duplicates (case-insensitive) are dropped; names are capped at 60 characters; at most 30 areas.
+ */
+export function parseServiceAreasText(text: string): ServiceAreaItem[] {
+  const tokens = text
+    .split(/[\n;,]+/)
+    .map((token) => token.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  const names: string[] = [];
+  for (const token of tokens) {
+    if (/^[A-Za-z]{2}$/.test(token) && names.length > 0) {
+      // A bare two-letter token is a state/region code; normalise its case ("tx" -> "TX").
+      names[names.length - 1] = `${names[names.length - 1]}, ${token.toUpperCase()}`;
+    } else {
+      names.push(token);
+    }
+  }
+  const seen = new Set<string>();
+  const areas: ServiceAreaItem[] = [];
+  for (const name of names) {
+    const trimmed = name.slice(0, 60).trim();
+    const key = trimmed.toLowerCase();
+    if (!trimmed || seen.has(key)) continue;
+    seen.add(key);
+    areas.push({ name: trimmed });
+    if (areas.length >= 30) break;
+  }
+  return areas;
+}
+
+function isValidPagesItems(value: unknown): value is PageRegistryItem[] {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== 'object') return false;
+    const { id, inNav } = item as { id?: unknown; inNav?: unknown };
+    if (typeof id !== 'string' || !(PAGE_IDS as readonly string[]).includes(id) || seen.has(id)) return false;
+    if (typeof inNav !== 'boolean') return false;
+    seen.add(id);
+  }
+  return seen.has('home');
+}
+
+function sanitizeTeamMembers(value: unknown): TeamMemberItem[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((member): member is TeamMemberItem => !!member && typeof member === 'object')
+    .map((member) => ({
+      ...member,
+      // Consent is never inferred: anything other than boolean true means "no consent".
+      publicConsent: (member as { publicConsent?: unknown }).publicConsent === true,
+    }));
+}
+
+/**
+ * Makes a loaded (possibly old or hand-edited) project state safe for the v1.3.0 alignment fields and migrates
+ * legacy free text into structured fields WITHOUT deleting the legacy text.
+ *  - service areas: legacy text -> serviceAreasStructured (only when the structured list is empty);
+ *  - working hours: the legacy string stays the source until the Phase 2 parser fills openingHoursStructured.
+ * Pure: never mutates the input.
+ */
+export function ensureTemplateFields(state: SpecFormState): SpecFormState {
+  const defaults = createNewProjectState();
+  const asArray = <T,>(value: unknown, fallback: T[]): T[] => (Array.isArray(value) ? (value as T[]) : fallback);
+
+  let next: SpecFormState = {
+    ...state,
+    timezone: typeof state.timezone === 'string' ? state.timezone : defaults.timezone,
+    tagline: typeof state.tagline === 'string' ? state.tagline : '',
+    heroHeadline: typeof state.heroHeadline === 'string' ? state.heroHeadline : '',
+    heroSubheadline: typeof state.heroSubheadline === 'string' ? state.heroSubheadline : '',
+    teamLayout: state.teamLayout === 'family-tree' ? 'family-tree' : 'grid',
+    pagesItems: isValidPagesItems(state.pagesItems) ? state.pagesItems : createDefaultPagesItems(),
+    pageText:
+      state.pageText && typeof state.pageText === 'object' && !Array.isArray(state.pageText) ? state.pageText : {},
+    serviceAreasStructured: asArray(state.serviceAreasStructured, []),
+    openingHoursStructured: asArray(state.openingHoursStructured, []),
+    galleryItems: asArray(state.galleryItems, []),
+    teamMembers: sanitizeTeamMembers(state.teamMembers),
+    faqItems: asArray(state.faqItems, []),
+    seasonalCampaigns: asArray(state.seasonalCampaigns, []),
+  };
+
+  if (next.serviceAreasStructured.length === 0 && isNonEmptyString(next.serviceAreas)) {
+    next = { ...next, serviceAreasStructured: parseServiceAreasText(next.serviceAreas) };
+  }
+  return next;
+}
+
 export function hasUnsavedClientData(state: SpecFormState): boolean {
   const clientFields = [
     state.businessName,
@@ -115,11 +231,20 @@ export function hasUnsavedClientData(state: SpecFormState): boolean {
     state.competitorNotes,
   ];
 
+  // Client-supplied data introduced with the Mother Template v1.3.0 alignment.
+  const templateClientFields = [state.timezone, state.tagline, state.heroHeadline, state.heroSubheadline, state.ogImage];
+  const hasTemplateClientData =
+    templateClientFields.some(isNonEmptyString) ||
+    (state.teamMembers?.length ?? 0) > 0 ||
+    (state.serviceAreasStructured?.length ?? 0) > 0 ||
+    Boolean(state.brandLogo);
+
   if (
     clientFields.some((v) => typeof v === 'string' && v.trim().length > 0) ||
     state.publicAddressConfirmed ||
     state.trustSignalsVerified ||
-    state.reviewsVerified
+    state.reviewsVerified ||
+    hasTemplateClientData
   ) {
     return true;
   }
@@ -162,7 +287,15 @@ function differsFromBaseline(state: SpecFormState, baseline: SpecFormState): boo
     recordSignature(state.standardSections as unknown as Record<string, unknown>) !==
       recordSignature(baseline.standardSections as unknown as Record<string, unknown>) ||
     recordSignature(state.conversionAddOns as unknown as Record<string, unknown>) !==
-      recordSignature(baseline.conversionAddOns as unknown as Record<string, unknown>)
+      recordSignature(baseline.conversionAddOns as unknown as Record<string, unknown>) ||
+    // Mother Template v1.3.0 alignment fields (compared against the same untouched baselines).
+    state.teamLayout !== baseline.teamLayout ||
+    stableSignature(state.pagesItems) !== stableSignature(baseline.pagesItems) ||
+    stableSignature(state.pageText) !== stableSignature(baseline.pageText) ||
+    stableSignature(state.openingHoursStructured) !== stableSignature(baseline.openingHoursStructured) ||
+    stableSignature(state.galleryItems) !== stableSignature(baseline.galleryItems) ||
+    stableSignature(state.faqItems) !== stableSignature(baseline.faqItems) ||
+    stableSignature(state.seasonalCampaigns) !== stableSignature(baseline.seasonalCampaigns)
   );
 }
 
@@ -370,5 +503,20 @@ export function createNewProjectState(
     googleMapsEmbedUrl: '',
     formProvider: 'Web3Forms',
     formAccessKey: '',
+
+    // --- Mother Template v1.3.0 alignment (Phase 1) ---
+    timezone: '',
+    tagline: '',
+    heroHeadline: '',
+    heroSubheadline: '',
+    teamLayout: 'grid',
+    pagesItems: createDefaultPagesItems(),
+    pageText: {},
+    serviceAreasStructured: [],
+    openingHoursStructured: [],
+    galleryItems: [],
+    teamMembers: [],
+    faqItems: [],
+    seasonalCampaigns: [],
   };
 }

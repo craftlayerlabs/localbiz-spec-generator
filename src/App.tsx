@@ -22,6 +22,7 @@ import {
   createNewProjectState,
   hasUnsavedClientData,
   updateLocationModel,
+  ensureTemplateFields,
 } from './utils/projectState';
 import { AiImportResult } from './utils/aiFillExchange';
 import { describeInvalidation, invalidateStaleVerification } from './utils/verificationRules';
@@ -49,7 +50,7 @@ function loadInitialState(): SpecFormState {
     const raw = localStorage.getItem(STORAGE_KEY_STATE);
     if (!raw) return INITIAL_FORM_STATE;
     const parsed = JSON.parse(raw) as Partial<SpecFormState>;
-    return {
+    return ensureTemplateFields({
       ...INITIAL_FORM_STATE,
       ...parsed,
       publicAddressConfirmed:
@@ -96,7 +97,7 @@ function loadInitialState(): SpecFormState {
       customSections: Array.isArray(parsed.customSections)
         ? parsed.customSections
         : INITIAL_FORM_STATE.customSections,
-    };
+    });
   } catch {
     return INITIAL_FORM_STATE;
   }
