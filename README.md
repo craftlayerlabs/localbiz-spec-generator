@@ -1,8 +1,12 @@
 # LocalBiz Spec.md Generator (CraftLayer v1.3.2)
 
-A modular, client-side specification builder designed to streamline AI-assisted web development for local service businesses.
+**Bringing structure, reusable engineering knowledge, and consistency to AI-assisted software development.**
 
-Instead of writing repetitive prompts or manually editing templates, this tool generates structured `spec.md` blueprints tailored to local industries, operating models, visual design systems, and region-specific privacy checklists.
+CraftLayer is an evolving initiative to make AI-assisted software development more structured, reliable, and reusable.
+
+Its first implementation, LocalBiz Spec Generator, is a modular, client-side tool for creating structured specifications for local-business websites before handing projects to AI coding assistants.
+
+The current application focuses on local-business website specification generation. Expanding CraftLayer into a reusable engineering framework for websites, web applications, and eventually mobile and desktop software is a long-term vision, not a claim about current functionality.
 
 ## Key Features
 
