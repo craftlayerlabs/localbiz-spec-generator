@@ -52,7 +52,7 @@ const DAY_SPEC_WITH_REST_REGEX = new RegExp(
 );
 const DAY_TOKEN_START_REGEX = new RegExp(`^${DAY_WORD_PATTERN}\\b`, 'i');
 const CLOSED_CLAUSE_REGEX = new RegExp(
-  `^(?:(?:${DAY_GROUP_PATTERN}(?:\\s*,\\s*${DAY_GROUP_PATTERN})*)\\s*:?\\s+)?closed(?:\\s+.*)?$`,
+  `^(?:(${DAY_GROUP_PATTERN}(?:\\s*,\\s*${DAY_GROUP_PATTERN})*)\\s*:?\\s+)?closed(?:\\s+.*)?$`,
   'i',
 );
 
@@ -146,6 +146,11 @@ function parseTimeInterval(
   const opens = parseSingleTime(match[1], false, warnings);
   const closes = parseSingleTime(match[2], true, warnings);
   if (!opens || !closes || opens === closes) return null;
+  if (closes < opens) {
+    warnings.push(
+      `Opening hours interval "${opens}-${closes}" is an overnight range (closes after midnight the next day); verify display on the published site.`,
+    );
+  }
   return { opens, closes };
 }
 
@@ -178,9 +183,50 @@ function splitScheduleClauses(chunk: string): string[] {
   return clauses;
 }
 
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/**
+ * Returns weekdays that have overlapping (conflicting) open intervals across entries.
+ * Non-overlapping split shifts on the same day (e.g. 09:00-12:00 and 13:00-17:00) are allowed.
+ */
+export function findConflictingOpeningHoursDays(entries: OpeningHoursEntry[]): Weekday[] {
+  const byDay = new Map<Weekday, Array<{ start: number; end: number }>>();
+
+  for (const entry of entries) {
+    const start = toMinutes(entry.opens);
+    const rawEnd = toMinutes(entry.closes);
+    const end = rawEnd > start ? rawEnd : 24 * 60;
+
+    for (const day of entry.days) {
+      const list = byDay.get(day) ?? [];
+      list.push({ start, end });
+      byDay.set(day, list);
+    }
+  }
+
+  const conflicts: Weekday[] = [];
+  for (const day of WEEKDAYS) {
+    const intervals = byDay.get(day);
+    if (!intervals || intervals.length < 2) continue;
+    const sorted = [...intervals].sort((a, b) => a.start - b.start);
+    for (let i = 1; i < sorted.length; i += 1) {
+      if (sorted[i].start < sorted[i - 1].end) {
+        conflicts.push(day);
+        break;
+      }
+    }
+  }
+
+  return conflicts;
+}
+
 /**
  * Converts a legacy openingHours string into Mother Template v1.3.0 structured OpeningHoursEntry[].
  * Supports Schema.org two-letter codes, full/short day names, multiple intervals, and 12h/24h times.
+ * Explicitly closed days are subtracted from any open entries so a closed day is never left open.
  * Never silently drops unparseable text: all unparsed clauses are returned in `unparsedEntries`.
  */
 export function parseOpeningHours(raw: string): OpeningHoursConversionResult {
@@ -188,6 +234,7 @@ export function parseOpeningHours(raw: string): OpeningHoursConversionResult {
   const closedEntries: string[] = [];
   const unparsedEntries: string[] = [];
   const warnings: string[] = [];
+  const closedDays = new Set<Weekday>();
 
   if (!raw || isPlaceholderValue(raw)) {
     return { entries, closedEntries, unparsedEntries, warnings };
@@ -213,8 +260,15 @@ export function parseOpeningHours(raw: string): OpeningHoursConversionResult {
     let lastDays: Weekday[] | null = null;
 
     for (const clause of clauses) {
-      if (CLOSED_CLAUSE_REGEX.test(clause)) {
+      const closedMatch = clause.match(CLOSED_CLAUSE_REGEX);
+      if (closedMatch) {
         closedEntries.push(clause);
+        if (closedMatch[1]) {
+          const parsedClosed = expandDaySpec(closedMatch[1]);
+          if (parsedClosed) {
+            for (const day of parsedClosed) closedDays.add(day);
+          }
+        }
         lastDays = null;
         continue;
       }
@@ -244,6 +298,7 @@ export function parseOpeningHours(raw: string): OpeningHoursConversionResult {
 
         if (/^closed\b/i.test(rest)) {
           closedEntries.push(clause);
+          for (const day of days) closedDays.add(day);
           lastDays = null;
           continue;
         }
@@ -291,7 +346,33 @@ export function parseOpeningHours(raw: string): OpeningHoursConversionResult {
     }
   }
 
-  return { entries, closedEntries, unparsedEntries, warnings };
+  // Ensure explicitly closed days are never left open in any entry
+  const finalEntries: OpeningHoursEntry[] = [];
+  const removedClosedDays = new Set<Weekday>();
+  for (const entry of entries) {
+    const remainingDays = entry.days.filter((day) => {
+      if (closedDays.has(day)) {
+        removedClosedDays.add(day);
+        return false;
+      }
+      return true;
+    });
+    if (remainingDays.length > 0) {
+      finalEntries.push({
+        days: remainingDays,
+        opens: entry.opens,
+        closes: entry.closes,
+      });
+    }
+  }
+
+  if (removedClosedDays.size > 0) {
+    warnings.push(
+      `Explicitly closed day(s) (${WEEKDAYS.filter((d) => removedClosedDays.has(d)).join(', ')}) were excluded from open hours.`,
+    );
+  }
+
+  return { entries: finalEntries, closedEntries, unparsedEntries, warnings };
 }
 
 /**
@@ -300,9 +381,10 @@ export function parseOpeningHours(raw: string): OpeningHoursConversionResult {
  */
 export function sanitizeStructuredOpeningHours(
   entries: OpeningHoursEntry[],
-): { valid: OpeningHoursEntry[]; errors: string[] } {
+): { valid: OpeningHoursEntry[]; errors: string[]; warnings: string[] } {
   const valid: OpeningHoursEntry[] = [];
   const errors: string[] = [];
+  const warnings: string[] = [];
 
   for (const [index, entry] of entries.entries()) {
     const cleanDays = WEEKDAYS.filter(
@@ -321,9 +403,14 @@ export function sanitizeStructuredOpeningHours(
       );
       continue;
     }
+    if (closes < opens) {
+      warnings.push(
+        `Structured openingHours entry #${index + 1} ("${opens}-${closes}") is an overnight range (closes after midnight the next day); verify display on the published site.`,
+      );
+    }
 
     valid.push({ days: cleanDays, opens, closes });
   }
 
-  return { valid, errors };
+  return { valid, errors, warnings };
 }

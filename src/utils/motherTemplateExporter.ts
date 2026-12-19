@@ -11,6 +11,7 @@ import type {
   FormProvider,
   LocationModel,
   MotherTemplateSchemaType,
+  OpeningHoursEntry,
   PageArchitecture,
   PageId,
   PageRegistryItem,
@@ -21,7 +22,11 @@ import type {
 } from '../types/spec';
 import { APP_VERSION } from '../version';
 import { parseGeoCoordinates } from './jsonLdBuilder';
-import { parseOpeningHours, sanitizeStructuredOpeningHours } from './openingHoursConverter';
+import {
+  findConflictingOpeningHoursDays,
+  parseOpeningHours,
+  sanitizeStructuredOpeningHours,
+} from './openingHoursConverter';
 import { ensureTemplateFields, parseServiceAreasText } from './projectState';
 import {
   isPlaceholderValue,
@@ -72,6 +77,20 @@ const BRAND_ASSET_REGEX = /^\/brand\/.+\.(?:svg|png|webp|jpe?g)$/i;
 const MM_DD_REGEX = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const YYYY_MM_DD_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const ACCENT_ICONS = new Set(['none', 'tag', 'snowflake', 'pumpkin', 'sparkles']);
+
+const BUNDLED_TEMPLATE_FONTS = new Set([
+  'Plus Jakarta Sans',
+  'Public Sans',
+  'JetBrains Mono',
+  'Cormorant Garamond',
+]);
+const SYSTEM_FONTS = new Set([
+  'Georgia',
+  'system-ui',
+  'serif',
+  'sans-serif',
+  'monospace',
+]);
 
 const PLACEHOLDER_HOSTS = ['localhost', 'example.com', 'example.org', 'example.net'];
 const PLACEHOLDER_HOST_SUFFIXES = ['.example', '.test', '.invalid', '.localhost', '.local'];
@@ -163,6 +182,24 @@ function sanitizeHex(raw: string, fallback: string, fieldName: string, warnings:
   return fallback;
 }
 
+function resolveTemplateFont(
+  raw: string,
+  fallback: string,
+  label: string,
+  warnings: string[],
+): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return fallback;
+  const family = trimmed.replace(/ Variable$/, '').replace(/^"|"$/g, '').split(',')[0]!.trim();
+  if (BUNDLED_TEMPLATE_FONTS.has(family) || SYSTEM_FONTS.has(family)) {
+    return trimmed;
+  }
+  warnings.push(
+    `${label} font "${family}" is not bundled in Mother Template v${MOTHER_TEMPLATE_VERSION} (selfHostFontsOnly=true); substituted with "${fallback}".`,
+  );
+  return fallback;
+}
+
 function parseTrustSignals(
   raw: string,
   verified: boolean,
@@ -191,13 +228,21 @@ function parseTrustSignals(
 
 function resolveSchemaType(
   state: SpecFormState,
+  isLive: boolean,
+  errors: string[],
   warnings: string[],
 ): MotherTemplateSchemaType {
   const preset = INDUSTRY_PRESETS.find((p) => p.id === state.businessTypeId);
   if (preset && preset.motherTemplateStatus === 'coming-soon') {
-    warnings.push(
-      `Industry preset "${preset.label}" is marked coming-soon for Mother Template v${MOTHER_TEMPLATE_VERSION}.`,
-    );
+    if (isLive) {
+      errors.push(
+        `Industry preset "${preset.label}" is marked coming-soon and cannot be exported in live mode for Mother Template v${MOTHER_TEMPLATE_VERSION}.`,
+      );
+    } else {
+      warnings.push(
+        `Industry preset "${preset.label}" is marked coming-soon for Mother Template v${MOTHER_TEMPLATE_VERSION}.`,
+      );
+    }
   }
 
   const candidate = (state.schemaType ?? '').trim();
@@ -308,9 +353,10 @@ function normalizePageTextForExport(
  *
  * Enforces all Mother Template v1.3.0 invariants:
  *  - strict key separation matching configSplitSchema.ts and .pages.yml
- *  - explicit blocking on unparseable opening hours (zero silent drops)
+ *  - explicit blocking on unparseable or conflicting opening hours (zero silent drops)
+ *  - bundled self-hosted font substitution with warnings
  *  - SAB and unconfirmed-address privacy stripping
- *  - live-mode blockers (timezone, multi-page, real email, canonicalUrl, required copy)
+ *  - live-mode blockers (timezone, phone, multi-page, coming-soon presets, real email, canonicalUrl, required copy)
  *  - zero secret leakage (formAccessKey is never written to JSON)
  */
 export function exportMotherTemplateBundle(
@@ -351,7 +397,7 @@ export function exportMotherTemplateBundle(
     (state.languageLocale ?? '').trim().length >= 2
       ? state.languageLocale.trim()
       : 'en-US';
-  const schemaType = resolveSchemaType(state, warnings);
+  const schemaType = resolveSchemaType(state, isLive, errors, warnings);
 
   // 3. Timezone validation
   const rawTz = (state.timezone ?? '').trim();
@@ -429,9 +475,15 @@ export function exportMotherTemplateBundle(
     if (phoneCheck.isValid && phoneCheck.e164) {
       phoneDisplay = phoneCheck.displayValue;
       phoneE164 = phoneCheck.e164;
+    } else if (isLive) {
+      errors.push(
+        phoneCheck.warning || 'A valid E.164 phone number is required in live mode.',
+      );
     } else if (phoneCheck.warning) {
       warnings.push(phoneCheck.warning);
     }
+  } else if (isLive) {
+    errors.push('A valid business phone number is required in live mode.');
   }
 
   const emailCheck = validateEmail(state.email);
@@ -463,12 +515,13 @@ export function exportMotherTemplateBundle(
     }
   }
 
-  // 6. Opening hours (structured source of truth, else legacy parser; NEVER silently drop unparseable clauses)
-  let openingHours: Array<{ days: string[]; opens: string; closes: string }> = [];
+  // 6. Opening hours (structured source of truth, else legacy parser; NEVER silently drop or allow conflicts)
+  let openingHours: OpeningHoursEntry[] = [];
   if (state.openingHoursStructured.length > 0) {
     const sanitized = sanitizeStructuredOpeningHours(state.openingHoursStructured);
     openingHours = sanitized.valid;
     errors.push(...sanitized.errors);
+    warnings.push(...sanitized.warnings);
   } else if ((state.openingHours ?? '').trim().length > 0) {
     const converted = parseOpeningHours(state.openingHours);
     openingHours = converted.entries;
@@ -480,6 +533,19 @@ export function exportMotherTemplateBundle(
           .join(', ')}. Fix them or enter structured opening hours before exporting.`,
       );
     }
+  }
+
+  const conflictingDays = findConflictingOpeningHoursDays(openingHours);
+  if (conflictingDays.length > 0) {
+    errors.push(
+      `Conflicting overlapping opening hours detected for: ${conflictingDays.join(', ')}. Resolve duplicate day schedules before exporting.`,
+    );
+  }
+
+  if (isLive && openingHours.length === 0) {
+    warnings.push(
+      'Opening hours are empty in live mode; add business working hours before launch.',
+    );
   }
 
   // 7. Service areas (structured source of truth, else legacy parser)
@@ -557,7 +623,7 @@ export function exportMotherTemplateBundle(
     googleMapsEmbedUrl: allowPrivateLocation ? rawMaps : '',
   };
 
-  // 9. Theme mapping
+  // 9. Theme mapping & self-hosted font check
   const themeMapping = getTemplateThemeId(state.visualDesignStyle);
   if (!themeMapping.exact) {
     warnings.push(
@@ -576,8 +642,18 @@ export function exportMotherTemplateBundle(
     ),
     ctaAccentColor: sanitizeHex(state.ctaAccentColor, '#C2410C', 'ctaAccentColor', warnings),
     backgroundColor: sanitizeHex(state.backgroundColor, '#FFFFFF', 'backgroundColor', warnings),
-    headingFont: (state.headingFont ?? '').trim() || 'Plus Jakarta Sans Variable',
-    bodyFont: (state.bodyFont ?? '').trim() || 'Public Sans Variable',
+    headingFont: resolveTemplateFont(
+      state.headingFont,
+      'Plus Jakarta Sans Variable',
+      'Heading',
+      warnings,
+    ),
+    bodyFont: resolveTemplateFont(
+      state.bodyFont,
+      'Public Sans Variable',
+      'Body',
+      warnings,
+    ),
     selfHostFontsOnly: true,
   };
 
