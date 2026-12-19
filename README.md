@@ -1,4 +1,4 @@
-# LocalBiz Spec.md Generator (CraftLayer v1.3.2)
+# LocalBiz Spec.md Generator (CraftLayer v2.0.0)
 
 **Bringing structure, reusable engineering knowledge, and consistency to AI-assisted software development.**
 
@@ -57,3 +57,21 @@ npm run build  # Build production bundle into dist/
 GitHub Actions (`.github/workflows/ci.yml`) runs type-check, tests and build on every push to `main` and on pull requests. It uses `npm ci` when `package-lock.json` is committed (recommended) and falls back to `npm install` otherwise.
 
 The app version is read from `package.json` (see `src/version.ts`); bump it there and update the README title.
+
+---
+
+## Mother Template v1.3.0 Export (v2.0.0)
+
+LocalBiz Spec Generator v2.0.0 adds a dedicated **Mother Template v1.3.0** export panel alongside the legacy `spec.md` output.
+
+### Generated Bundle (3 JSON Files)
+
+- `src/config/systemConfig.json` — Protected builder & architecture configuration (mode, location model, jurisdiction, theme tokens, sections, services, SEO, legal links).
+- `src/config/siteData.json` — Pages CMS editable business content (tagline, hero copy, phone/email, structured opening hours, service areas, gallery, team, FAQ).
+- `craftlayer.manifest.json` — Generator and Mother Template compatibility metadata.
+
+### Strict LIVE Mode & Security Guardrails
+
+- **Zero Secret Leakage:** Form keys (`formAccessKey`) are never written into any exported JSON file. Configure `VITE_WEB3FORMS_ACCESS_KEY` or `VITE_FORMSPREE_ID` directly in **Cloudflare Pages → Settings → Environment variables**.
+- **SAB & Address Privacy:** Service-Area Businesses (`sab`) and unconfirmed storefront/hybrid addresses automatically strip `streetAddress`, `postalCode`, `geoCoordinates`, and `googleMapsEmbedUrl`.
+- **LIVE Mode Gates:** Exports in `live` mode require a valid IANA `timezone`, non-placeholder `canonicalUrl` (`https://...`), valid phone and email, hero copy, an active (non-`coming-soon`) industry preset, and `single-page` architecture.

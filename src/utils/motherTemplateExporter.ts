@@ -456,7 +456,7 @@ export function exportMotherTemplateBundle(
       errors.push('Hero subheadline is required in live mode for Mother Template siteData.json.');
     } else {
       heroSubheadline =
-        !isPlaceholderValue(state.metaDescription)
+        !isPlaceholderValue(state.metaDescription) && !/\[[^\]]+\]/.test(state.metaDescription)
           ? state.metaDescription.trim()
           : `Professional ${industryNiche.toLowerCase()} backed by local technicians and clear communication.`;
       warnings.push('Hero subheadline was empty; generated a demo fallback for siteData.json.');
@@ -791,15 +791,41 @@ export function exportMotherTemplateBundle(
 
   // 16. SEO & optional ogImage
   const canonicalUrl = validateCanonicalUrl(options.canonicalUrl, mode, businessSlug, errors);
+  const resolveSeoTemplateText = (
+    raw: string,
+    fallback: string,
+    fieldLabel: string
+  ): string => {
+    if (isPlaceholderValue(raw)) return fallback;
+    let resolved = raw.trim();
+    const cleanBiz = !isPlaceholderValue(businessName) ? businessName.trim() : '';
+    const cleanCity = !isPlaceholderValue(state.addressLocality) ? state.addressLocality.trim() : '';
+    if (cleanBiz) {
+      resolved = resolved.replace(/\[Business Name\]/gi, cleanBiz);
+    }
+    if (cleanCity) {
+      resolved = resolved.replace(/\[City\]/gi, cleanCity);
+    }
+    if (/\[[^\]]+\]/.test(resolved)) {
+      warnings.push(
+        `SEO ${fieldLabel} contained unresolved template placeholders; used a clean fallback value.`
+      );
+      return fallback;
+    }
+    return resolved;
+  };
+
   const seo: Record<string, unknown> = {
-    defaultTitle:
-      !isPlaceholderValue(state.pageTitle)
-        ? state.pageTitle.trim()
-        : `${businessName || 'Local Business'} | ${industryNiche}`,
-    defaultDescription:
-      !isPlaceholderValue(state.metaDescription)
-        ? state.metaDescription.trim()
-        : tagline,
+    defaultTitle: resolveSeoTemplateText(
+      state.pageTitle,
+      `${businessName || 'Local Business'} | ${industryNiche}`,
+      'defaultTitle'
+    ),
+    defaultDescription: resolveSeoTemplateText(
+      state.metaDescription,
+      tagline,
+      'defaultDescription'
+    ),
     canonicalUrl,
   };
 
