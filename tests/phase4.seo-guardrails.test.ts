@@ -17,6 +17,7 @@ function makeLiveState(overrides: Partial<SpecFormState> = {}): SpecFormState {
     tagline: 'Licensed Chicago plumbers with upfront pricing.',
     heroHeadline: 'Fast Plumbing Repair in Chicago',
     heroSubheadline: 'Same-day leak repair and water heater service across Chicago.',
+    emergencyAvailability: '24/7 Emergency Dispatch',
     ...overrides,
   };
 }

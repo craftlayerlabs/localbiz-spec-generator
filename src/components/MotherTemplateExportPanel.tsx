@@ -11,6 +11,7 @@ import {
   Package,
 } from 'lucide-react';
 import type { MotherTemplateExportResult } from '../utils/motherTemplateExporter';
+import { buildZipArchive } from '../utils/zipBuilder';
 
 type ExportFileTab = 'systemConfig' | 'siteData' | 'manifest';
 
@@ -59,6 +60,33 @@ function triggerJsonDownload(fileName: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
+function triggerZipDownload(fileName: string, bytes: Uint8Array) {
+  const buffer = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
+  const blob = new Blob([buffer], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function toBundleSlug(name: unknown): string {
+  const raw = typeof name === 'string' ? name : '';
+  const slug = raw
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'craftlayer-bundle';
+}
+
 export function MotherTemplateExportPanel({
   result,
   canonicalUrl,
@@ -96,17 +124,16 @@ export function MotherTemplateExportPanel({
 
   const handleDownloadAll = () => {
     if (!result.ok) return;
-    const bundle: Array<[string, string]> = [
-      ['systemConfig.json', result.systemConfigJson],
-      ['siteData.json', result.siteDataJson],
-      ['craftlayer.manifest.json', result.manifestJson],
-    ];
-    bundle.forEach(([name, content], idx) => {
-      window.setTimeout(() => {
-        triggerJsonDownload(name, content);
-      }, idx * 180);
-    });
-    onNotify('Downloaded systemConfig.json, siteData.json, and craftlayer.manifest.json');
+    const businessObj = result.systemConfig.business as { name?: string } | undefined;
+    const slug = toBundleSlug(businessObj?.name);
+    const zipName = `${slug}-mother-template-v${result.templateVersion}.zip`;
+    const zipBytes = buildZipArchive([
+      { name: 'systemConfig.json', content: result.systemConfigJson },
+      { name: 'siteData.json', content: result.siteDataJson },
+      { name: 'craftlayer.manifest.json', content: result.manifestJson },
+    ]);
+    triggerZipDownload(zipName, zipBytes);
+    onNotify(`Downloaded ${zipName} (3 JSON files)`);
   };
 
   return (
@@ -142,7 +169,7 @@ export function MotherTemplateExportPanel({
               }`}
             >
               <Download aria-hidden="true" className="w-3.5 h-3.5" />
-              <span>Download All (3 JSONs)</span>
+              <span>Download Bundle (.zip)</span>
             </button>
           </div>
         </div>

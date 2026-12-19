@@ -94,6 +94,13 @@ const SYSTEM_FONTS = new Set([
 
 const PLACEHOLDER_HOSTS = ['localhost', 'example.com', 'example.org', 'example.net'];
 const PLACEHOLDER_HOST_SUFFIXES = ['.example', '.test', '.invalid', '.localhost', '.local'];
+const UNVERIFIED_DRAFT_MARKER_REGEX =
+  /\(\s*verify\s+with\s+client\s*\)|\b(?:verify\s+with\s+client|tbd|todo|fixme)\b/i;
+
+function findUnverifiedDraftMarker(value: string): string | null {
+  const match = (value ?? '').match(UNVERIFIED_DRAFT_MARKER_REGEX);
+  return match ? match[0] : null;
+}
 
 const DEFAULT_PAGE_LABELS: Record<PageId, string> = {
   home: 'Home',
@@ -275,10 +282,38 @@ function validateCanonicalUrl(
   mode: ProjectMode,
   businessSlug: string,
   errors: string[],
+  warnings: string[],
 ): string {
   const trimmed = (rawCanonical ?? '').trim();
   if (mode === 'demo') {
-    return trimmed || `https://${businessSlug}.example`;
+    if (!trimmed) {
+      return `https://${businessSlug}.example`;
+    }
+    const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed);
+    const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+    try {
+      const parsedDemo = new URL(candidate);
+      if (parsedDemo.protocol === 'https:' && parsedDemo.hostname.includes('.')) {
+        if (
+          !hasScheme ||
+          parsedDemo.pathname !== '/' ||
+          parsedDemo.search !== '' ||
+          parsedDemo.hash !== ''
+        ) {
+          warnings.push(
+            `Demo canonicalUrl "${trimmed}" was normalized to "${parsedDemo.origin}".`,
+          );
+        }
+        return parsedDemo.origin;
+      }
+    } catch {
+      // fall through to demo fallback
+    }
+    const fallback = `https://${businessSlug}.example`;
+    warnings.push(
+      `Demo canonicalUrl "${trimmed}" is not a valid https:// URL; fell back to "${fallback}".`,
+    );
+    return fallback;
   }
 
   let parsed: URL | null = null;
@@ -790,7 +825,13 @@ export function exportMotherTemplateBundle(
   }
 
   // 16. SEO & optional ogImage
-  const canonicalUrl = validateCanonicalUrl(options.canonicalUrl, mode, businessSlug, errors);
+  const canonicalUrl = validateCanonicalUrl(
+    options.canonicalUrl,
+    mode,
+    businessSlug,
+    errors,
+    warnings,
+  );
   const resolveSeoTemplateText = (
     raw: string,
     fallback: string,
@@ -1000,6 +1041,46 @@ export function exportMotherTemplateBundle(
       entry.accentIcon = campaign.accentIcon.trim();
     }
     seasonalCampaigns.push(entry);
+  }
+
+  // 23. Live-mode unverified draft marker guardrail (e.g. "(verify with client)", TBD, TODO, FIXME)
+  if (isLive) {
+    const checkDraftMarker = (label: string, value: string | undefined) => {
+      if (!value) return;
+      const marker = findUnverifiedDraftMarker(value);
+      if (marker) {
+        errors.push(
+          `Live mode blocks unverified draft marker "${marker}" in ${label}. Replace or clear this draft text before exporting.`,
+        );
+      }
+    };
+
+    checkDraftMarker('business.name', businessName);
+    checkDraftMarker('business.industryNiche', industryNiche);
+    checkDraftMarker('business.tagline', tagline);
+    checkDraftMarker('business.heroHeadline', heroHeadline);
+    checkDraftMarker('business.heroSubheadline', heroSubheadline);
+    checkDraftMarker('business.emergencyAvailability', emergencyAvailability);
+
+    services.forEach((svc, idx) => {
+      checkDraftMarker(`services[${idx}].title`, svc.title);
+      checkDraftMarker(`services[${idx}].description`, svc.description);
+    });
+    customSections.forEach((sec, idx) => {
+      checkDraftMarker(`customSections[${idx}].heading`, sec.heading);
+      checkDraftMarker(`customSections[${idx}].body`, sec.body);
+    });
+    faq.forEach((item, idx) => {
+      checkDraftMarker(`faq[${idx}].question`, item.question);
+      checkDraftMarker(`faq[${idx}].answer`, item.answer);
+    });
+    seasonalCampaigns.forEach((campaign, idx) => {
+      checkDraftMarker(`seasonalCampaigns[${idx}].bannerText`, campaign.bannerText as string);
+      checkDraftMarker(
+        `seasonalCampaigns[${idx}].bannerCtaLabel`,
+        campaign.bannerCtaLabel as string | undefined,
+      );
+    });
   }
 
   // Assemble systemConfig.json in exact SYSTEM_TOP_LEVEL_KEYS order

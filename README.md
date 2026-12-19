@@ -1,4 +1,4 @@
-# LocalBiz Spec.md Generator (CraftLayer v2.0.0)
+# LocalBiz Spec.md Generator (CraftLayer v2.0.1)
 
 **Bringing structure, reusable engineering knowledge, and consistency to AI-assisted software development.**
 

@@ -15,6 +15,7 @@ function makeValidLiveState(): SpecFormState {
   return {
     ...base,
     projectMode: 'live',
+    emergencyAvailability: '24/7 Emergency Dispatch',
     locationModel: 'sab',
     pageArchitecture: 'single-page',
     businessName: 'Austin Flow Plumbing',
