@@ -27,13 +27,16 @@ import {
 import { AiImportResult } from './utils/aiFillExchange';
 import { describeInvalidation, invalidateStaleVerification } from './utils/verificationRules';
 import { FormBuilder, ImportBannerSummary, SectionKey } from './components/FormBuilder';
+import { exportMotherTemplateBundle } from './utils/motherTemplateExporter';
 import { MarkdownPreview } from './components/MarkdownPreview';
+import { MotherTemplateExportPanel } from './components/MotherTemplateExportPanel';
 import { AiFillPromptModal } from './components/AiFillPromptModal';
 import { ImportAiJsonModal } from './components/ImportAiJsonModal';
 
 const STORAGE_KEY_STATE = 'localbiz-spec-generator-state-v1';
 const STORAGE_KEY_OPEN = 'localbiz-spec-generator-open-v1';
 const STORAGE_KEY_THEME = 'localbiz-spec-theme';
+const STORAGE_KEY_CANONICAL = 'localbiz-spec-generator-canonical-v1';
 
 const DEFAULT_OPEN_SECTIONS: Record<SectionKey, boolean> = {
   identity: true,
@@ -113,6 +116,14 @@ function loadInitialOpenSections(): Record<SectionKey, boolean> {
   }
 }
 
+function loadInitialCanonicalUrl(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY_CANONICAL) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function loadInitialTheme(): 'dark' | 'light' {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_THEME);
@@ -140,6 +151,8 @@ export default function App() {
   const [isAiPromptOpen, setIsAiPromptOpen] = useState(false);
   const [isImportJsonOpen, setIsImportJsonOpen] = useState(false);
   const [importSummary, setImportSummary] = useState<ImportBannerSummary | null>(null);
+  const [rightPanelTab, setRightPanelTab] = useState<'template' | 'markdown'>('template');
+  const [canonicalUrl, setCanonicalUrl] = useState<string>(loadInitialCanonicalUrl);
 
   const undoSnapshotRef = useRef<SpecFormState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -168,6 +181,15 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [formState]);
+
+  // Persist canonical URL for Mother Template export
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_CANONICAL, canonicalUrl);
+    } catch {
+      // ignore
+    }
+  }, [canonicalUrl]);
 
   // Persist open accordion sections
   useEffect(() => {
@@ -257,6 +279,7 @@ export default function App() {
       formState.businessTypeId
     );
     setFormState(freshState);
+    setCanonicalUrl('');
     setImportSummary(null);
     showToast('Started new DEMO project (previous client data cleared)', true);
   }, [formState, showToast]);
@@ -328,6 +351,10 @@ export default function App() {
   }, []);
 
   const markdown = useMemo(() => generateSpecMarkdown(formState), [formState]);
+  const motherTemplateExport = useMemo(
+    () => exportMotherTemplateBundle(formState, { canonicalUrl }),
+    [formState, canonicalUrl]
+  );
   const validationWarnings = useMemo(() => getSpecValidationWarnings(formState), [formState]);
   const hasUnsavedData = useMemo(() => hasUnsavedClientData(formState), [formState]);
   const fileName = useMemo(
@@ -379,6 +406,7 @@ export default function App() {
   const handleReset = useCallback(() => {
     undoSnapshotRef.current = formState;
     setFormState(createNewProjectState());
+    setCanonicalUrl('');
     setImportSummary(null);
     showToast('Form reset to clean DEMO defaults', true);
   }, [formState, showToast]);
@@ -488,22 +516,77 @@ export default function App() {
           />
         </div>
 
-        {/* Right Panel: Live Markdown Preview */}
+        {/* Right Panel: Mother Template v1.3.0 JSON Export & Legacy spec.md Preview */}
         <div
-          aria-label="Live Markdown Output Preview"
+          aria-label="Live Output Preview"
           className={`min-w-0 w-full max-w-full lg:col-span-6 xl:col-span-6 min-h-[70vh] lg:min-h-0 lg:overflow-hidden ${
             mobilePanel === 'preview' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
           }`}
         >
-          <MarkdownPreview
-            markdown={markdown}
-            fileName={fileName}
-            validationWarnings={validationWarnings}
-            onCopy={handleCopy}
-            onDownload={handleDownload}
-            onReset={handleReset}
-            copied={copied}
-          />
+          <div
+            role="tablist"
+            aria-label="Output format switcher"
+            className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900"
+          >
+            <div className="flex items-center gap-1 p-1 rounded-md bg-slate-200/70 dark:bg-slate-800">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightPanelTab === 'template'}
+                onClick={() => setRightPanelTab('template')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+                  rightPanelTab === 'template'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <span>Mother Template v1.3.0</span>
+                <span
+                  className={`inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                    motherTemplateExport.ok
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300'
+                  }`}
+                >
+                  {motherTemplateExport.ok ? 'OK' : motherTemplateExport.errors.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightPanelTab === 'markdown'}
+                onClick={() => setRightPanelTab('markdown')}
+                className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+                  rightPanelTab === 'markdown'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Legacy spec.md
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {rightPanelTab === 'template' ? (
+              <MotherTemplateExportPanel
+                result={motherTemplateExport}
+                canonicalUrl={canonicalUrl}
+                onCanonicalUrlChange={setCanonicalUrl}
+                onNotify={(msg) => showToast(msg)}
+              />
+            ) : (
+              <MarkdownPreview
+                markdown={markdown}
+                fileName={fileName}
+                validationWarnings={validationWarnings}
+                onCopy={handleCopy}
+                onDownload={handleDownload}
+                onReset={handleReset}
+                copied={copied}
+              />
+            )}
+          </div>
         </div>
       </main>
 

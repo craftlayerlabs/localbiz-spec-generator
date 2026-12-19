@@ -17,6 +17,7 @@ import {
 } from '../types/spec';
 import {
   CONVERSION_ADDONS,
+  getTemplateThemeId,
   getVisualDesignStyle,
   VISUAL_DESIGN_STYLES,
 } from '../data/visualThemes';
@@ -180,6 +181,25 @@ function ColorTokenInput({ id, label, value, onChange }: ColorTokenInputProps) {
     </div>
   );
 }
+
+const COMMON_IANA_TIMEZONES = [
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Phoenix',
+  'America/Los_Angeles',
+  'America/Anchorage',
+  'America/Toronto',
+  'America/Vancouver',
+  'Europe/London',
+  'Europe/Dublin',
+  'Europe/Berlin',
+  'Europe/Paris',
+  'Europe/Amsterdam',
+  'Europe/Zurich',
+  'Europe/Madrid',
+  'Europe/Rome',
+] as const;
 
 export function FormBuilder({
   state,
@@ -673,6 +693,33 @@ export function FormBuilder({
           </div>
 
           <div>
+            <label htmlFor="timezone" className={labelBaseClass}>
+              IANA Timezone {state.projectMode === 'live' ? '(Required in LIVE)' : '(Mother Template)'}
+            </label>
+            <input
+              id="timezone"
+              type="text"
+              list="iana-timezone-options"
+              value={state.timezone}
+              onChange={(e) => onChange('timezone', e.target.value)}
+              placeholder="e.g. America/Chicago, Europe/London"
+              className={`${inputBaseClass} font-mono`}
+            />
+            <datalist id="iana-timezone-options">
+              {COMMON_IANA_TIMEZONES.map((tz) => (
+                <option key={tz} value={tz} />
+              ))}
+            </datalist>
+            {!state.timezone.trim() && (
+              <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                {state.projectMode === 'live'
+                  ? 'Required to unlock LIVE Mother Template export.'
+                  : 'Leave empty only for DEMO; choose client timezone before LIVE.'}
+              </p>
+            )}
+          </div>
+
+          <div>
             <label htmlFor="phone" className={labelBaseClass}>
               Phone (Local Display or E.164)
             </label>
@@ -758,6 +805,57 @@ export function FormBuilder({
             placeholder="Austin, Round Rock, Cedar Park, Lakeway"
             className={inputBaseClass}
           />
+        </div>
+
+        {/* Mother Template v1.3.0 Core Brand & Hero Copy */}
+        <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3">
+          <div>
+            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+              Mother Template Hero & Brand Copy {state.projectMode === 'live' ? '(Required in LIVE)' : '(Optional in DEMO)'}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Exported directly into <code className="font-mono">siteData.json</code> for the Hero section and header tagline.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="tagline" className={labelBaseClass}>
+              Business Tagline
+            </label>
+            <input
+              id="tagline"
+              type="text"
+              value={state.tagline}
+              onChange={(e) => onChange('tagline', e.target.value)}
+              placeholder="e.g. Licensed Austin plumbers — upfront flat-rate pricing."
+              className={inputBaseClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="heroHeadline" className={labelBaseClass}>
+              Hero Headline (H1)
+            </label>
+            <input
+              id="heroHeadline"
+              type="text"
+              value={state.heroHeadline}
+              onChange={(e) => onChange('heroHeadline', e.target.value)}
+              placeholder="e.g. Fast, Licensed Plumbing Repair Across Greater Austin"
+              className={inputBaseClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="heroSubheadline" className={labelBaseClass}>
+              Hero Subheadline
+            </label>
+            <textarea
+              id="heroSubheadline"
+              rows={2}
+              value={state.heroSubheadline}
+              onChange={(e) => onChange('heroSubheadline', e.target.value)}
+              placeholder="e.g. Same-day leak detection, water heaters, and drain clearing backed by master-plumber guarantees."
+              className={`${inputBaseClass} resize-y`}
+            />
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -889,12 +987,22 @@ export function FormBuilder({
             aria-describedby="visualDesignStyle-preview"
             className={`${inputBaseClass} cursor-pointer`}
           >
-            {VISUAL_DESIGN_STYLES.map((style) => (
-              <option key={style.id} value={style.id}>
-                {style.label}
-              </option>
-            ))}
+            {VISUAL_DESIGN_STYLES.map((style) => {
+              const mapping = getTemplateThemeId(style.id);
+              return (
+                <option key={style.id} value={style.id}>
+                  {mapping.exact ? style.label : `${style.label} (Maps to ${mapping.themeId})`}
+                </option>
+              );
+            })}
           </select>
+
+          {!getTemplateThemeId(state.visualDesignStyle).exact && (
+            <p className="mt-2 rounded-md border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+              Style <code className="font-mono">{state.visualDesignStyle}</code> has no direct theme pack in Mother Template v1.3.0 and exports as{' '}
+              <code className="font-mono">{getTemplateThemeId(state.visualDesignStyle).themeId}</code>.
+            </p>
+          )}
 
           {/* Short Preview Description & Optional Palette Sync */}
           <div
@@ -1125,6 +1233,12 @@ export function FormBuilder({
               );
             })}
           </div>
+          {state.projectMode === 'live' && state.pageArchitecture === 'multi-page' && (
+            <p className="mt-2 rounded-md border border-red-300/70 dark:border-red-500/35 bg-red-50/80 dark:bg-red-950/30 px-3 py-2 text-[11px] text-red-900 dark:text-red-200">
+              Mother Template v1.3.0 blocks <code className="font-mono">multi-page</code> in LIVE mode until Phase B routing ships. Switch to{' '}
+              <code className="font-mono">Single-Page Landing</code> for LIVE exports.
+            </p>
+          )}
         </fieldset>
 
         {/* Standard Sections Interactive Checklist */}
@@ -1383,8 +1497,17 @@ export function FormBuilder({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                          {addon.label}
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          <span>{addon.label}</span>
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                              addon.key === 'adCampaignZeroNavHeader'
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                : 'bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                            }`}
+                          >
+                            {addon.key === 'adCampaignZeroNavHeader' ? 'Mother Template v1.3.0' : 'spec.md only'}
+                          </span>
                         </span>
                         <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
                           +{addon.devHours}h

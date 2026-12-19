@@ -190,7 +190,9 @@ export function PresetBar({
           >
             {filteredBusinessTypes.map((preset) => (
               <option key={preset.id} value={preset.id}>
-                {preset.label}
+                {preset.motherTemplateStatus === 'coming-soon'
+                  ? `${preset.label} (Coming Soon)`
+                  : preset.label}
               </option>
             ))}
           </select>
@@ -199,6 +201,18 @@ export function PresetBar({
 
       {activePreset && (
         <div className="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <span
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+              activePreset.motherTemplateStatus === 'active'
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+            }`}
+          >
+            {activePreset.motherTemplateStatus === 'active'
+              ? 'Mother Template v1.3.0 Ready'
+              : 'Coming Soon (Demo Only)'}
+          </span>
+          <span aria-hidden="true">·</span>
           <span>
             Schema{' '}
             <code className="font-mono text-indigo-600 dark:text-indigo-400">
