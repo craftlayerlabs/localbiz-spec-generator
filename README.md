@@ -1,4 +1,4 @@
-# LocalBiz Spec.md Generator (CraftLayer v2.0.1)
+# LocalBiz Spec.md Generator (CraftLayer v2.0.2)
 
 **Bringing structure, reusable engineering knowledge, and consistency to AI-assisted software development.**
 
@@ -75,3 +75,6 @@ LocalBiz Spec Generator v2.0.0 adds a dedicated **Mother Template v1.3.0** expor
 - **Zero Secret Leakage:** Form keys (`formAccessKey`) are never written into any exported JSON file. Configure `VITE_WEB3FORMS_ACCESS_KEY` or `VITE_FORMSPREE_ID` directly in **Cloudflare Pages → Settings → Environment variables**.
 - **SAB & Address Privacy:** Service-Area Businesses (`sab`) and unconfirmed storefront/hybrid addresses automatically strip `streetAddress`, `postalCode`, `geoCoordinates`, and `googleMapsEmbedUrl`.
 - **LIVE Mode Gates:** Exports in `live` mode require a valid IANA `timezone`, non-placeholder `canonicalUrl` (`https://...`), valid phone and email, hero copy, an active (non-`coming-soon`) industry preset, and `single-page` architecture.
+### Post-Handoff Update Safety (siteData.json)
+
+This generator is designed for initial project scaffolding. After handing a site off to a client using Pages CMS, **do not overwrite src/config/siteData.json** from a fresh export—doing so will erase client-edited content (team members, gallery projects, seasonal banners, and copy). For subsequent structural or theme updates, export and replace **src/config/systemConfig.json only**.

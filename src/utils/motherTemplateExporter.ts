@@ -145,13 +145,15 @@ function isPlaceholderHost(hostname: string): boolean {
   return PLACEHOLDER_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 
-function isValidIanaTimezone(value: string): boolean {
-  if (!value || value.trim().length === 0) return false;
+function normalizeIanaTimezone(value: string): string | null {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return null;
   try {
-    new Intl.DateTimeFormat('en-CA', { timeZone: value.trim() });
-    return true;
+    const resolved = new Intl.DateTimeFormat('en-CA', { timeZone: trimmed }).resolvedOptions()
+      .timeZone;
+    return resolved || trimmed;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -448,14 +450,19 @@ export function exportMotherTemplateBundle(
         'Timezone was not set; defaulted to "America/Chicago" for demo export. Select the client timezone before switching to live mode.',
       );
     }
-  } else if (!isValidIanaTimezone(rawTz)) {
-    if (isLive) {
-      errors.push(`Invalid IANA timezone "${rawTz}".`);
+  } else {
+    const normalizedTz = normalizeIanaTimezone(rawTz);
+    if (!normalizedTz) {
+      if (isLive) {
+        errors.push(`Invalid IANA timezone "${rawTz}".`);
+      } else {
+        timezone = 'America/Chicago';
+        warnings.push(
+          `Invalid IANA timezone "${rawTz}"; defaulted to "America/Chicago" for demo export.`,
+        );
+      }
     } else {
-      timezone = 'America/Chicago';
-      warnings.push(
-        `Invalid IANA timezone "${rawTz}"; defaulted to "America/Chicago" for demo export.`,
-      );
+      timezone = normalizedTz;
     }
   }
 
@@ -628,6 +635,16 @@ export function exportMotherTemplateBundle(
   if (!allowPrivateLocation && (rawStreet || rawPostal || rawGeo || rawMaps)) {
     warnings.push(
       'Private location fields (streetAddress, postalCode, geoCoordinates, googleMapsEmbedUrl) were stripped from systemConfig.json to enforce SAB / unconfirmed-address privacy.',
+    );
+  }
+
+  if (isLive && allowPrivateLocation && (!rawStreet || !rawPostal)) {
+    const missingFields = [
+      !rawStreet ? 'streetAddress' : null,
+      !rawPostal ? 'postalCode' : null,
+    ].filter(Boolean);
+    errors.push(
+      `Live ${state.locationModel} mode with publicAddressConfirmed=true requires non-empty ${missingFields.join(' and ')}. Fill in the confirmed address or uncheck public address confirmation.`,
     );
   }
 

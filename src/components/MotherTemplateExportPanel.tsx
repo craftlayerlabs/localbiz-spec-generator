@@ -57,7 +57,7 @@ function triggerJsonDownload(fileName: string, content: string) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function triggerZipDownload(fileName: string, bytes: Uint8Array) {
@@ -73,7 +73,7 @@ function triggerZipDownload(fileName: string, bytes: Uint8Array) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function toBundleSlug(name: unknown): string {
@@ -228,7 +228,9 @@ export function MotherTemplateExportPanel({
               Ready for Mother Template v{result.templateVersion} ({result.mode.toUpperCase()} mode).
               Place <code className="font-mono">systemConfig.json</code> and{' '}
               <code className="font-mono">siteData.json</code> in{' '}
-              <code className="font-mono">src/config/</code>.
+              <code className="font-mono">src/config/</code>. For post-handoff structural updates,
+              replace only <code className="font-mono">systemConfig.json</code> so client CMS edits in{' '}
+              <code className="font-mono">siteData.json</code> are preserved.
             </span>
           </div>
         )}
@@ -327,8 +329,16 @@ export function MotherTemplateExportPanel({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => copyText(activeJson, activeFile, `Copied ${activeMeta.fileName}`)}
-            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 cursor-pointer"
+            disabled={!result.ok}
+            onClick={() => {
+              if (!result.ok) return;
+              copyText(activeJson, activeFile, `Copied ${activeMeta.fileName}`);
+            }}
+            className={`inline-flex items-center gap-1 min-h-[32px] px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+              result.ok
+                ? 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 cursor-pointer'
+                : 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-slate-400 cursor-not-allowed'
+            }`}
           >
             {copiedKey === activeFile ? (
               <>

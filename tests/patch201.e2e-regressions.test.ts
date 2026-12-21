@@ -3,6 +3,7 @@ import test from 'node:test';
 import { INITIAL_FORM_STATE } from '../src/data/presets';
 import { exportMotherTemplateBundle } from '../src/utils/motherTemplateExporter';
 import { buildZipArchive, crc32 } from '../src/utils/zipBuilder';
+import { APP_VERSION } from '../src/version';
 
 function buildCleanLiveState() {
   const base = INITIAL_FORM_STATE;
@@ -91,7 +92,7 @@ test('v2.0.1: zipBuilder creates valid PKZIP archive with CRC-32 and all 3 JSONs
     canonicalUrl: 'https://starnes-plumbing.com',
   });
   assert.equal(res.ok, true);
-  assert.equal(res.manifest.generatorVersion, '2.0.1');
+  assert.equal(res.manifest.generatorVersion, APP_VERSION);
 
   const zip = buildZipArchive([
     { name: 'systemConfig.json', content: res.systemConfigJson },
@@ -111,5 +112,5 @@ test('v2.0.1: zipBuilder creates valid PKZIP archive with CRC-32 and all 3 JSONs
   assert.ok(decoded.includes('systemConfig.json'));
   assert.ok(decoded.includes('siteData.json'));
   assert.ok(decoded.includes('craftlayer.manifest.json'));
-  assert.ok(decoded.includes('"generatorVersion": "2.0.1"'));
+  assert.ok(decoded.includes(` "generatorVersion": "${APP_VERSION}" `.trim()));
 });
