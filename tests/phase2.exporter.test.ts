@@ -215,7 +215,7 @@ test('[Phase 2 Exporter #4] blocks export explicitly when openingHours contains 
   assert.ok(res.errors.some((e) => e.includes('By appointment only')));
 });
 
-test('[Phase 2 Exporter #5] blocks live multi-page and placeholder canonical/email in live mode', () => {
+test('[Phase 2 Exporter #5] allows live multi-page while still blocking placeholder canonical/email in live mode', () => {
   const state: SpecFormState = {
     ...makeValidLiveState(),
     pageArchitecture: 'multi-page',
@@ -225,7 +225,7 @@ test('[Phase 2 Exporter #5] blocks live multi-page and placeholder canonical/ema
     canonicalUrl: 'https://example.com/services',
   });
   assert.equal(res.ok, false);
-  assert.ok(res.errors.some((e) => e.includes('multi-page')));
+  assert.ok(!res.errors.some((e) => e.includes('multi-page')));
   assert.ok(res.errors.some((e) => e.includes('email')));
   assert.ok(res.errors.some((e) => e.includes('canonicalUrl')));
 });

@@ -383,17 +383,17 @@ function normalizePageTextForExport(
 }
 
 /**
- * Exports a SpecFormState into Mother Template v1.3.0 split configuration files:
+ * Exports a SpecFormState into Mother Template v1.4.0 split configuration files:
  *  - src/config/systemConfig.json (protected builder/system settings)
  *  - src/config/siteData.json (Pages CMS editable business content)
  *  - craftlayer.manifest.json (template/schema compatibility metadata)
  *
- * Enforces all Mother Template v1.3.0 invariants:
+ * Enforces all Mother Template v1.4.0 invariants:
  *  - strict key separation matching configSplitSchema.ts and .pages.yml
  *  - explicit blocking on unparseable or conflicting opening hours (zero silent drops)
  *  - bundled self-hosted font substitution with warnings
  *  - SAB and unconfirmed-address privacy stripping
- *  - live-mode blockers (timezone, phone, multi-page, coming-soon presets, real email, canonicalUrl, required copy)
+ *  - live-mode blockers (timezone, phone, coming-soon presets, real email, canonicalUrl, required copy)
  *  - zero secret leakage (formAccessKey is never written to JSON)
  */
 export function exportMotherTemplateBundle(
@@ -406,12 +406,6 @@ export function exportMotherTemplateBundle(
   const mode = state.projectMode;
   const isLive = mode === 'live';
 
-  // 1. Live-mode multi-page gate (Mother Template v1.3.0 Phase B rule)
-  if (isLive && state.pageArchitecture === 'multi-page') {
-    errors.push(
-      'Live multi-page sites are blocked in Mother Template v1.3.0 until real routes and prerendering ship. Switch pageArchitecture to "single-page" for live mode or keep mode "demo".',
-    );
-  }
 
   // 2. Business identity & required template copy
   const rawName = (state.businessName ?? '').trim();

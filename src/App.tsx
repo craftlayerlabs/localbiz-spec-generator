@@ -27,6 +27,7 @@ import {
 import { AiImportResult } from './utils/aiFillExchange';
 import { describeInvalidation, invalidateStaleVerification } from './utils/verificationRules';
 import { FormBuilder, ImportBannerSummary, SectionKey } from './components/FormBuilder';
+import { MOTHER_TEMPLATE_VERSION } from './data/motherTemplate';
 import { exportMotherTemplateBundle } from './utils/motherTemplateExporter';
 import { MarkdownPreview } from './components/MarkdownPreview';
 import { MotherTemplateExportPanel } from './components/MotherTemplateExportPanel';
@@ -516,7 +517,7 @@ export default function App() {
           />
         </div>
 
-        {/* Right Panel: Mother Template v1.3.0 JSON Export & Legacy spec.md Preview */}
+        {/* Right Panel: Mother Template v1.4.0 JSON Export & Legacy spec.md Preview */}
         <div
           aria-label="Live Output Preview"
           className={`min-w-0 w-full max-w-full lg:col-span-6 xl:col-span-6 min-h-[70vh] lg:min-h-0 lg:overflow-hidden ${
@@ -540,7 +541,7 @@ export default function App() {
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <span>Mother Template v1.3.0</span>
+                <span>Mother Template v{MOTHER_TEMPLATE_VERSION}</span>
                 <span
                   className={`inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
                     motherTemplateExport.ok

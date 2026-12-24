@@ -15,6 +15,7 @@ import {
   StandardSectionsState,
   VisualDesignStyleId,
 } from '../types/spec';
+import { MOTHER_TEMPLATE_VERSION } from '../data/motherTemplate';
 import {
   CONVERSION_ADDONS,
   getTemplateThemeId,
@@ -807,7 +808,7 @@ export function FormBuilder({
           />
         </div>
 
-        {/* Mother Template v1.3.0 Core Brand & Hero Copy */}
+        {/* Mother Template v{MOTHER_TEMPLATE_VERSION} Core Brand & Hero Copy */}
         <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3">
           <div>
             <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
@@ -999,7 +1000,7 @@ export function FormBuilder({
 
           {!getTemplateThemeId(state.visualDesignStyle).exact && (
             <p className="mt-2 rounded-md border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
-              Style <code className="font-mono">{state.visualDesignStyle}</code> has no direct theme pack in Mother Template v1.3.0 and exports as{' '}
+              Style <code className="font-mono">{state.visualDesignStyle}</code> has no direct theme pack in Mother Template v{MOTHER_TEMPLATE_VERSION} and exports as{' '}
               <code className="font-mono">{getTemplateThemeId(state.visualDesignStyle).themeId}</code>.
             </p>
           )}
@@ -1199,7 +1200,7 @@ export function FormBuilder({
                 {
                   value: 'multi-page' as PageArchitecture,
                   title: 'Multi-View / Multi-Page',
-                  desc: 'Dedicated routes for Services, About, Reviews, Contact',
+                  desc: 'Dedicated routes for Services, About, Our Team, Recent Work, Contact',
                 },
               ] as const
             ).map((opt) => {
@@ -1233,12 +1234,6 @@ export function FormBuilder({
               );
             })}
           </div>
-          {state.projectMode === 'live' && state.pageArchitecture === 'multi-page' && (
-            <p className="mt-2 rounded-md border border-red-300/70 dark:border-red-500/35 bg-red-50/80 dark:bg-red-950/30 px-3 py-2 text-[11px] text-red-900 dark:text-red-200">
-              Mother Template v1.3.0 blocks <code className="font-mono">multi-page</code> in LIVE mode until Phase B routing ships. Switch to{' '}
-              <code className="font-mono">Single-Page Landing</code> for LIVE exports.
-            </p>
-          )}
         </fieldset>
 
         {/* Standard Sections Interactive Checklist */}
@@ -1506,7 +1501,7 @@ export function FormBuilder({
                                 : 'bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                             }`}
                           >
-                            {addon.key === 'adCampaignZeroNavHeader' ? 'Mother Template v1.3.0' : 'spec.md only'}
+                            {addon.key === 'adCampaignZeroNavHeader' ? `Mother Template v${MOTHER_TEMPLATE_VERSION}` : 'spec.md only'}
                           </span>
                         </span>
                         <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
