@@ -1,4 +1,4 @@
-# LocalBiz Spec.md Generator (CraftLayer v2.0.2)
+# LocalBiz Spec.md Generator (CraftLayer v2.1.0)
 
 **Bringing structure, reusable engineering knowledge, and consistency to AI-assisted software development.**
 
@@ -60,9 +60,9 @@ The app version is read from `package.json` (see `src/version.ts`); bump it ther
 
 ---
 
-## Mother Template v1.3.0 Export (v2.0.0)
+## Mother Template v1.4.0 Export (v2.1.0)
 
-LocalBiz Spec Generator v2.0.0 adds a dedicated **Mother Template v1.3.0** export panel alongside the legacy `spec.md` output.
+LocalBiz Spec Generator v2.1.0 exports a dedicated **Mother Template v1.4.0** bundle alongside the legacy `spec.md` output.
 
 ### Generated Bundle (3 JSON Files)
 
@@ -74,7 +74,7 @@ LocalBiz Spec Generator v2.0.0 adds a dedicated **Mother Template v1.3.0** expor
 
 - **Zero Secret Leakage:** Form keys (`formAccessKey`) are never written into any exported JSON file. Configure `VITE_WEB3FORMS_ACCESS_KEY` or `VITE_FORMSPREE_ID` directly in **Cloudflare Pages → Settings → Environment variables**.
 - **SAB & Address Privacy:** Service-Area Businesses (`sab`) and unconfirmed storefront/hybrid addresses automatically strip `streetAddress`, `postalCode`, `geoCoordinates`, and `googleMapsEmbedUrl`.
-- **LIVE Mode Gates:** Exports in `live` mode require a valid IANA `timezone`, non-placeholder `canonicalUrl` (`https://...`), valid phone and email, hero copy, an active (non-`coming-soon`) industry preset, and `single-page` architecture.
+- **LIVE Mode Gates:** Exports in `live` mode require a valid IANA `timezone`, non-placeholder `canonicalUrl` (`https://...`), valid phone and email, hero copy, and an active (non-`coming-soon`) industry preset (both `single-page` and `multi-page` with static prerendering are supported).
 ### Post-Handoff Update Safety (siteData.json)
 
 This generator is designed for initial project scaffolding. After handing a site off to a client using Pages CMS, **do not overwrite src/config/siteData.json** from a fresh export—doing so will erase client-edited content (team members, gallery projects, seasonal banners, and copy). For subsequent structural or theme updates, export and replace **src/config/systemConfig.json only**.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, FileJson, FilePlus2, Sparkles } from 'lucide-react';
+import { MOTHER_TEMPLATE_VERSION } from '../data/motherTemplate';
 import { INDUSTRY_CATEGORIES, INDUSTRY_PRESETS } from '../data/presets';
 import { IndustryCategoryId, IndustryPreset } from '../types/spec';
 
@@ -209,7 +210,7 @@ export function PresetBar({
             }`}
           >
             {activePreset.motherTemplateStatus === 'active'
-              ? 'Mother Template v1.3.0 Ready'
+              ? `Mother Template v${MOTHER_TEMPLATE_VERSION} Ready`
               : 'Coming Soon (Demo Only)'}
           </span>
           <span aria-hidden="true">·</span>
