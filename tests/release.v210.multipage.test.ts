@@ -28,8 +28,8 @@ function makeValidLiveMultiPageState(): SpecFormState {
   };
 }
 
-test('[v2.1.0 #1] MOTHER_TEMPLATE_VERSION targets 1.4.0', () => {
-  assert.equal(MOTHER_TEMPLATE_VERSION, '1.4.0');
+test('[v2.1.0 #1] MOTHER_TEMPLATE_VERSION targets 1.4.2', () => {
+  assert.equal(MOTHER_TEMPLATE_VERSION, '1.4.2');
 });
 
 test('[v2.1.0 #2] allows LIVE + Multi-Page export with valid client data', () => {
@@ -38,8 +38,8 @@ test('[v2.1.0 #2] allows LIVE + Multi-Page export with valid client data', () =>
   });
   assert.equal(res.ok, true, `Expected ok=true, got errors: ${res.errors.join('; ')}`);
   assert.equal(res.errors.length, 0);
-  assert.equal(res.templateVersion, '1.4.0');
-  assert.equal(res.manifest.motherTemplateVersion, '1.4.0');
+  assert.equal(res.templateVersion, '1.4.2');
+  assert.equal(res.manifest.motherTemplateVersion, '1.4.2');
   assert.equal(res.manifest.pageArchitecture, 'multi-page');
   assert.equal(res.systemConfig.mode, 'live');
   assert.equal(res.systemConfig.pageArchitecture, 'multi-page');
