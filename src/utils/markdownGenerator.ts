@@ -564,7 +564,7 @@ ${visualStyleDirectivesMarkdown}
 
 ### Site Structure Mode
 - ${chk(state.pageArchitecture === 'single-page')} **Single-Page Landing** *(Smooth anchor navigation with sticky header CTAs)*
-- ${chk(state.pageArchitecture === 'multi-page')} **Multi-View / Multi-Page** *(Dedicated routes for Home, Services, About, Reviews, Contact, and Legal)*
+- ${chk(state.pageArchitecture === 'multi-page')} **Multi-View / Multi-Page** *(Dedicated routes for Home, Services, About, Gallery, Service Areas, Contact, and Legal)*
 
 ### Standard Section Checklist
 - ${chk(s.utilityBarHeader)} **Utility Bar & Sticky Header** *(${

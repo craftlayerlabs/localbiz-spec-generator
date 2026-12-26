@@ -10,7 +10,7 @@ import type {
  * Constants mirrored from CraftLayer Mother Template v1.4.0 (see docs in the template repo).
  * A contract test must keep these in sync with the template's validators.
  */
-export const MOTHER_TEMPLATE_VERSION = '1.4.0';
+export const MOTHER_TEMPLATE_VERSION = '1.4.2';
 
 export const MOTHER_TEMPLATE_SCHEMA_TYPES: readonly MotherTemplateSchemaType[] = [
   'Plumber',
